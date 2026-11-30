@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hold Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: hold inputs beside the instrument; instrument first on phones.
+   Look: SCDA family — grey instrument panel with a faint blue cast, steel-blue accent,
+   condensed uppercase labels, mono figures; the dial stays a dark instrument face. */
+:root{--paper:#D5DCE4;--surface:#F4F7FA;--field:#E6ECF2;--ink:#0F141A;--muted:#546170;--rule:#B5C0CC;--accent:#1F5FA8;--accent-bg:#DCE7F3;--accent-ink:#FFFFFF;--warn:#B3261A;--warn-bg:#F1E6DC;--label:#D2601A;--face:#0e1a2b;
+--f-display:'Barlow Condensed','Arial Narrow','Helvetica Neue',Arial,sans-serif;--f-body:'Barlow',-apple-system,'Helvetica Neue',Arial,sans-serif;--f-data:'IBM Plex Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--paper:#26292D;--surface:#31353A;--field:#282B2F;--ink:#EEF0F2;--muted:#B0B5BB;--rule:#4A4F55;--accent:#B79CF0;--accent-bg:#2D2640;--accent-ink:#1E2023;--warn:#FF8F7D;--warn-bg:#3A2D2A;--label:#F29A4B;color-scheme:dark}}
+:root[data-theme=dark]{--paper:#26292D;--surface:#31353A;--field:#282B2F;--ink:#EEF0F2;--muted:#B0B5BB;--rule:#4A4F55;--accent:#B79CF0;--accent-bg:#2D2640;--accent-ink:#1E2023;--warn:#FF8F7D;--warn-bg:#3A2D2A;--label:#F29A4B;color-scheme:dark}
+:root[data-entry=Direct]{--accent:#127a6c;--accent-bg:#d3ece8}
+:root[data-entry=Teardrop]{--accent:#5b4bc4;--accent-bg:#e2def9}
+:root[data-entry=Parallel]{--accent:#c0501c;--accent-bg:#f7dfd3}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light])[data-entry=Direct]{--accent:#4fd1bf;--accent-bg:#1d3734}:root:not([data-theme=light])[data-entry=Teardrop]{--accent:#b0a4ff;--accent-bg:#2d2846}:root:not([data-theme=light])[data-entry=Parallel]{--accent:#ff9b70;--accent-bg:#3e2a22}}
+:root[data-theme=dark][data-entry=Direct]{--accent:#4fd1bf;--accent-bg:#1d3734}
+:root[data-theme=dark][data-entry=Teardrop]{--accent:#b0a4ff;--accent-bg:#2d2846}
+:root[data-theme=dark][data-entry=Parallel]{--accent:#ff9b70;--accent-bg:#3e2a22}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);font:16px/1.45 var(--f-body);padding:22px max(16px,env(safe-area-inset-right)) 44px max(16px,env(safe-area-inset-left));background:radial-gradient(1200px 500px at 85% -10%,var(--accent-bg),transparent 70%),var(--paper);overflow-x:clip}
+.mono{font-family:var(--f-data)}
+.wrap{max-width:1120px;margin:0 auto;display:grid;gap:20px}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border:1px solid var(--rule);border-bottom:3px solid var(--accent);border-radius:8px;background:linear-gradient(110deg,var(--surface),var(--accent-bg))}
+.hdr-main{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+h1{font-family:var(--f-display);font-weight:600;margin:0;font-size:clamp(32px,5.4vw,48px);line-height:1.02}
+.hdr-glyph{width:120px;height:40px;fill:none}
+.hg-in{stroke:var(--muted);stroke-width:2;stroke-dasharray:4 4}
+.hg-leg{stroke:var(--accent);stroke-width:3;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.4s .3s ease forwards}
+.hg-dot{fill:var(--label)}
+@keyframes draw{to{stroke-dashoffset:0}}
+.theme-btn,.lpOpen{font:600 15px var(--f-body);padding:8px 14px;border:1px solid var(--accent);border-radius:4px;background:transparent;color:var(--accent);cursor:pointer;min-height:44px;white-space:nowrap;transition:background-color .18s,color .18s,transform .12s}
+.theme-btn:hover,.lpOpen:hover{background:var(--accent);color:var(--accent-ink)}
+.theme-btn:active,.lpOpen:active,.seg button:active,.nudge:active{transform:scale(.96)}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.grid{display:grid;gap:20px;grid-template-columns:minmax(0,350px) minmax(0,1fr);grid-template-areas:"in inst" "in steps";align-items:start}
+.in{grid-area:in}.inst{grid-area:inst}.steps{grid-area:steps}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"inst" "in" "steps"}}
+.panel{background:var(--surface);border:1px solid var(--rule);border-radius:6px;padding:18px}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+h2{font-family:var(--f-display);font-weight:600;font-size:22px;margin:0;text-transform:uppercase;letter-spacing:.06em}
+.field{display:grid;gap:6px;margin-bottom:16px}.field:last-child{margin-bottom:0}
+.lbl{font-family:var(--f-display);font-weight:500;font-size:15px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.row{display:flex;gap:8px}
+.numin{flex:1;width:100%;height:48px;border:1px solid var(--rule);border-radius:4px;background:var(--field);color:var(--ink);padding:0 12px;font:500 22px var(--f-data);font-variant-numeric:tabular-nums;text-align:center}
+.numin:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-bg)}
+.nudge{flex:none;width:56px;border:1px solid var(--rule);border-radius:4px;background:var(--surface);color:var(--ink);font:600 17px var(--f-data);cursor:pointer;transition:transform .12s}
+.seg{display:flex;border:1px solid var(--rule);border-radius:5px;overflow:hidden;background:var(--field)}
+.seg button{flex:1;min-height:46px;padding:0 10px;border:0;background:transparent;color:var(--ink);font:600 15px var(--f-body);cursor:pointer;transition:background-color .18s,color .18s,transform .12s}
+.seg button+button{border-left:1px solid var(--rule)}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);box-shadow:inset 0 -3px 0 rgba(0,0,0,.25)}
+.err{color:var(--warn);font-size:14px}.err:empty{display:none}
+.instgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,240px);gap:18px;align-items:start}
+@media(max-width:640px){.instgrid{grid-template-columns:minmax(0,1fr)}}
+.dialcol{display:grid;gap:12px;justify-items:center}
+.dial{background:radial-gradient(circle at 50% 42%,#ffffff,var(--field) 75%);border:1px solid var(--rule);border-radius:8px;padding:10px;aspect-ratio:1;width:100%;max-width:520px;box-shadow:0 8px 20px rgba(15,20,26,.10)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .dial{background:radial-gradient(circle at 50% 42%,#16263d,var(--face) 72%);border-color:transparent;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06),0 8px 20px rgba(0,0,0,.3)}}
+:root[data-theme=dark] .dial{background:radial-gradient(circle at 50% 42%,#16263d,var(--face) 72%);border-color:transparent;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06),0 8px 20px rgba(0,0,0,.3)}
+.dial svg{width:100%;height:100%;display:block;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.dial svg.grabbing{cursor:grabbing}
+.dial svg:focus-visible{outline:3px solid var(--accent);outline-offset:4px;border-radius:6px}
+.lpOpen{width:100%;max-width:520px}
+.side{display:grid;gap:10px}
+.entry{border:1px solid var(--rule);border-left:6px solid var(--c,var(--accent));border-radius:6px;padding:10px 14px;background:color-mix(in srgb,var(--c,var(--accent)) 16%,var(--surface));transition:background-color .25s,border-color .25s}
+.entry .type{font:600 clamp(40px,6vw,54px)/1 var(--f-display);text-transform:uppercase;letter-spacing:.02em;margin-top:4px}
+.readout{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.readout div{background:var(--surface);border:1px solid var(--rule);border-left:4px solid var(--accent);border-radius:6px;padding:8px 12px}
+.readout dt{font:500 13px var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.readout dd{margin:2px 0 0;font:600 22px var(--f-data);font-variant-numeric:tabular-nums;white-space:nowrap}
+.readout div:last-child dd{font-size:17px}
+.note{padding:10px 12px;border-radius:6px;background:var(--warn-bg);border-left:4px solid var(--label);font-size:14px}
+ol{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;gap:12px}
+ol li{counter-increment:s;display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:start;font-size:16px}
+ol li::before{content:counter(s);display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font:600 14px var(--f-data)}
+.hd{font-family:var(--f-data);font-weight:600;white-space:nowrap;color:var(--accent)}
+.foot{margin-top:16px;padding-top:10px;border-top:1px solid var(--rule);font-size:13px;color:var(--muted)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.hg-leg{stroke-dashoffset:0}}
+#loupe{position:fixed;inset:0;z-index:50;background:#05090f;color:#fff;overflow:hidden}
+#loupe[hidden],#lpMsg[hidden],#cam[hidden],#shot[hidden]{display:none}
+#cam,#shot{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#lpMsg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:#9fb0c4;font-size:15px}
+#lpSlot svg{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none;filter:drop-shadow(0 0 1px rgba(0,0,0,.9))}
+#lpSlot svg text{paint-order:stroke;stroke:#0e1a2b;stroke-width:3px;stroke-linejoin:round}
+.lpTop{position:absolute;top:0;left:0;right:0;padding:10px 14px;background:rgba(10,18,29,.85);display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline;font-size:14px;pointer-events:none}
+.lpTop{font-family:var(--f-body)}.lpTop b{font:600 26px var(--f-display);text-transform:uppercase;letter-spacing:.03em}.lpHelp{width:100%;font-size:13px;color:#9fb0c4}
+.lpBar{position:absolute;left:0;right:0;bottom:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:rgba(10,18,29,.9);display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}
+.lpBar button,.lpBar label.b{position:relative;margin:0;min-height:44px;padding:8px 14px;border:1px solid #3a4d66;border-radius:6px;background:#111d2c;color:#fff;font:600 15px var(--f-body);cursor:pointer;display:inline-flex;align-items:center}
+.lpBar label.b:focus-within{outline:3px solid #ff5fa8;outline-offset:2px}
+.lpBar button.pri{background:#ff5fa8;border-color:#ff5fa8;color:#0a121d}
+.lpBar input[type=file]{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.lpBar .op{display:flex;align-items:center;gap:6px;font-size:13px;color:#9fb0c4}
+.lpBar .op label{margin:0;font-weight:400;display:inline;font-size:13px}
+.lpBar input[type=range]{width:110px;accent-color:#ff5fa8}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<div class="hdr-main"><h1>Hold Calculator</h1><svg class="hdr-glyph" viewBox="0 0 120 40" aria-hidden="true"><path class="hg-in" d="M4 30 H24"/><path class="hg-leg" pathLength="1" d="M24 30 H96 A10 10 0 0 0 96 10 H24 A10 10 0 0 0 24 30"/><circle class="hg-dot" cx="24" cy="30" r="4"/></svg></div>
+<button type="button" class="theme-btn" id="themeBtn" aria-label="Switch between dark and light theme">Dark</button>
+</header>
+<div class="grid">
+<section class="in panel" aria-labelledby="h-hold">
+<div class="panel-head"><h2 id="h-hold">Hold</h2></div>
+<div class="field">
+<label class="lbl" for="hdg">Heading at the fix</label>
+<div class="row">
+<button class="nudge" data-n="hdg" data-d="-5" aria-label="Heading minus 5">−5</button>
+<input type="text" class="numin" id="hdg" inputmode="numeric" maxlength="3" autocomplete="off" value="225">
+<button class="nudge" data-n="hdg" data-d="5" aria-label="Heading plus 5">+5</button>
+</div>
+<div class="err" id="hdgErr" role="alert"></div>
+</div>
+<div class="field">
+<label class="lbl" for="crs">Hold course</label>
+<div class="row">
+<button class="nudge" data-n="crs" data-d="-5" aria-label="Course minus 5">−5</button>
+<input type="text" class="numin" id="crs" inputmode="numeric" maxlength="3" autocomplete="off" value="090">
+<button class="nudge" data-n="crs" data-d="5" aria-label="Course plus 5">+5</button>
+</div>
+<div class="err" id="crsErr" role="alert"></div>
+<div class="seg" role="group" aria-label="Course given is">
+<button type="button" data-k="leg" data-v="in">Inbound</button>
+<button type="button" data-k="leg" data-v="out">Outbound</button>
+</div>
+</div>
+<div class="field">
+<span class="lbl" id="turnLab">Turns</span>
+<div class="seg" role="group" aria-labelledby="turnLab">
+<button type="button" data-k="turn" data-v="R">Standard (R)</button>
+<button type="button" data-k="turn" data-v="L">Non-std (L)</button>
+</div>
+</div>
+<div class="field">
+<span class="lbl" id="altLab">Altitude</span>
+<div class="seg" role="group" aria-labelledby="altLab">
+<button type="button" data-k="alt" data-v="lo">≤ 14,000 ft</button>
+<button type="button" data-k="alt" data-v="hi">&gt; 14,000 ft</button>
+</div>
+</div>
+</section>
+
+<section class="inst panel" aria-labelledby="h-entry" aria-live="polite">
+<div class="panel-head"><h2 id="h-entry">Entry</h2></div>
+<div class="instgrid">
+<div class="dialcol"><div class="dial"><svg id="svg" viewBox="-200 -200 400 400" role="slider" aria-valuemin="1" aria-valuemax="360" tabindex="0" aria-label="Hold diagram"></svg></div><button type="button" class="lpOpen" id="lpOpen">Overlay on camera or photo</button></div>
+<div class="side">
+<div class="entry" id="entryTile"><span class="lbl">Entry type</span><div class="type" id="type">—</div></div>
+<dl class="readout" id="facts"></dl>
+<div id="noteBox"></div>
+</div>
+</div>
+</section>
+
+<section class="steps panel" aria-labelledby="h-steps">
+<div class="panel-head"><h2 id="h-steps">How to enter</h2></div>
+<ol id="list"></ol>
+<div class="foot">Training aid only. Verify procedures and holding speeds against current TC AIM RAC 10.</div>
+</section>
+</div>
+</div>
+
+<div id="loupe" hidden role="dialog" aria-label="Hold overlay on camera">
+<video id="cam" playsinline muted autoplay hidden></video>
+<img id="shot" alt="Captured chart" hidden>
+<div id="lpMsg">Tap Live camera and point the iPad at a chart or screen, or tap Photo.</div>
+<div id="lpSlot"></div>
+<div class="lpTop"><b id="lpType">—</b><span id="lpFacts" class="mono"></span><span id="lpStep"></span><span class="lpHelp">Drag the airplane anywhere on the image; its heading is direct to the fix · one finger on empty space drags the card onto the fix · pinch to size · twist to line up north · drag the airplane or hold handle as usual</span></div>
+<div class="lpBar">
+<button id="lpLive" class="pri">Live camera</button>
+<label class="b">Photo<input type="file" id="lpFile" accept="image/*"></label>
+<button id="lpTurn">Right turns</button>
+<button id="lpNorth">North up</button>
+<span class="op"><label for="lpDim">Dim image</label><input type="range" id="lpDim" min="0" max="70" value="30"></span>
+<span class="op"><label for="lpOp">Overlay</label><input type="range" id="lpOp" min="30" max="100" value="90"></span>
+<button id="lpDone">Done</button>
+</div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const S={leg:'in',turn:'R',alt:'lo'};
+let drag=false,curI=null,dragId=null;
+const LP={on:false,tx:0,ty:0,sc:1,rot:0,init:false,pr:176};
+const mqD=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
+const isLight=()=>{if(LP.on)return false;const t=document.documentElement.getAttribute('data-theme');return t?t==='light':!(mqD&&mqD.matches);};
+const xf=()=>LP.on?`translate(${LP.tx.toFixed(1)} ${LP.ty.toFixed(1)}) rotate(${LP.rot.toFixed(2)}) scale(${LP.sc.toFixed(4)})`:'';
+const HR=176,WR0=40,WK=2.2,WMAX=60;
+const FIELDS=['hdg','crs'];
+try{const s=JSON.parse(localStorage.getItem('holdEntry')||'null');if(s){Object.assign(S,s.S||{});for(const f of FIELDS)if(s[f]!=null)$(f).value=s[f];if(s.h)$('hdg').value=s.h;if(s.c)$('crs').value=s.c;}}catch(e){}
+const norm=a=>((a%360)+360)%360;
+const fmt=a=>{const v=Math.round(norm(a));return String(v===0?360:v).padStart(3,'0')};
+const rad=a=>a*Math.PI/180,deg=a=>a*180/Math.PI;
+const pt=(b,r)=>[r*Math.sin(rad(b)),-r*Math.cos(rad(b))];
+const f1=n=>n.toFixed(1);
+const mmss=s=>{s=Math.round(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const COL={Direct:'#2bb3a3',Teardrop:'#9a8cff',Parallel:'#ff8a5c'},WCOL='#5ad1ff';
+function parse(id){
+  const raw=$(id).value.trim();
+  if(raw==='')return {err:'Enter a heading from 1 to 360.'};
+  if(!/^\d{1,3}$/.test(raw))return {err:'Numbers only, e.g. 090.'};
+  const v=+raw; if(v<0||v>360)return {err:'Must be 0–360.'};
+  return {v:norm(v)};
+}
+function parseNum(id,min,max,label){
+  const raw=$(id).value.trim();
+  if(raw==='')return {err:`Enter ${label}.`};
+  if(!/^\d{1,3}$/.test(raw))return {err:'Whole numbers only.'};
+  const v=+raw;if(v<min||v>max)return {err:`${min}–${max}.`};
+  return {v};
+}
+function turnWord(from,to){const d=((to-from+540)%360)-180;if(Math.abs(d)<3)return 'maintain heading';return d>0?'turn right to':'turn left to';}
+function wedge(a0,a1,R){const [x0,y0]=pt(a0,R),[x1,y1]=pt(a1,R);const large=((a1-a0+360)%360)>180?1:0;return `M0 0 L${f1(x0)} ${f1(y0)} A${R} ${R} 0 ${large} 1 ${f1(x1)} ${f1(y1)}Z`;}
+const KD={tick:'#7f93ad',card:'#ffffff',num:'#9fb0c4',ink:'#ffffff',mute:'#9fb0c4',fix:'#ff5fa8',plane:'#ffffff',pillBg:'#0e1a2b',pillTx:'#ffffff',col:COL};
+const KL={tick:'#7a8796',card:'#0F141A',num:'#546170',ink:'#0F141A',mute:'#546170',fix:'#c01d6f',plane:'#0F141A',pillBg:'#F4F7FA',pillTx:'#0F141A',col:{Direct:'#127a6c',Teardrop:'#5b4bc4',Parallel:'#c0501c'}};
+function rose(K){
+  let s='';
+  for(let a=0;a<360;a+=10){const [x0,y0]=pt(a,186),[x1,y1]=pt(a,a%30?180:174);s+=`<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="${K.tick}" stroke-width="${a%30?1:1.6}"/>`;}
+  const L={0:'N',90:'E',180:'S',270:'W',30:'3',60:'6',120:'12',150:'15',210:'21',240:'24',300:'30',330:'33'};
+  for(const a in L){const [x,y]=pt(+a,162);s+=`<text x="${f1(x)}" y="${f1(y)}" text-anchor="middle" dominant-baseline="central" fill="${+a%90?K.num:K.card}" font-size="${+a%90?13:16}" font-weight="600" font-family="Barlow Condensed,Arial Narrow,sans-serif">${L[a]}</text>`;}
+  return s;
+}
+const ROSE_D=rose(KD),ROSE_L=rose(KL);
+/* Wind model: still-air turn radius drawn as 20 units at rate one; legs scale to match */
+function windModel(I,m,Tsec,W,Wdir,TAS){
+  const omDeg=TAS<=210?3:1091*Math.tan(rad(30))/TAS;
+  const Vu=20*rad(3),r=Vu/rad(omDeg),Lnom=Vu*Tsec;
+  const th=Wdir-I,cross=W*Math.sin(rad(th)),head=W*Math.cos(rad(th));
+  if(W>=0.9*TAS)return {r,Lnom,bad:true};
+  const wca=deg(Math.asin(cross/TAS));
+  const gsIn=TAS*Math.cos(rad(wca))-head;
+  const gsOut=TAS*Math.cos(rad(3*wca))+head;
+  const thl=m*th,Wu=W/TAS*Vu,wx=Wu*Math.sin(rad(thl+180)),wy=-Wu*Math.cos(rad(thl+180));
+  const hiL=m*wca,hoL=180-3*m*wca;
+  function sim(tout,keep){
+    let x=0,y=0,h=hiL;const pts=keep?[[0,0]]:null,dt=0.5;
+    const step=d=>{x+=(Vu*Math.sin(rad(h))+wx)*d;y+=(-Vu*Math.cos(rad(h))+wy)*d;if(keep)pts.push([x,y]);};
+    const turn=a=>{let done=0;while(done<a-1e-9){const inc=Math.min(omDeg*dt,a-done);h+=inc;done+=inc;step(inc/omDeg);}};
+    turn(norm(hoL-hiL));
+    let t=0;while(t<tout-1e-9){const d=Math.min(dt,tout-t);step(d);t+=d;}
+    turn(norm(hiL-hoL));
+    let tin=0,yp=y;while(y>0&&tin<6*Tsec){yp=y;step(dt);tin+=dt;}if(tin>0&&y<0&&yp>y)tin-=dt*(-y)/(yp-y);
+    return {pts,tin,x};
+  }
+  let lo=0,hi=6*Tsec,flag='';
+  if(sim(lo).tin>Tsec){hi=0;flag='short';}
+  else if(sim(hi).tin<Tsec){lo=hi;flag='long';}
+  else for(let k=0;k<26;k++){const mid=(lo+hi)/2;if(sim(mid).tin<Tsec)lo=mid;else hi=mid;}
+  const tout=(lo+hi)/2,res=sim(tout,true);
+  return {r,Lnom,wca,hi:I+wca,ho:I+180-3*wca,gsIn,gsOut,tout,pts:res.pts,miss:res.x,flag,head};
+}
+function render(){
+  const K=isLight()?KL:KD,ROSE=K===KL?ROSE_L:ROSE_D;
+  const h=parse('hdg'),c=parse('crs');
+  $('hdgErr').textContent=h.err||'';$('crsErr').textContent=c.err||'';
+  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',S[b.dataset.k]===b.dataset.v));
+  try{const o={S};for(const f of FIELDS)o[f]=$(f).value;localStorage.setItem('holdEntry',JSON.stringify(o))}catch(e){}
+  if(h.err||c.err){$('type').textContent='—';$('facts').textContent='Fix the highlighted field to see the entry.';$('noteBox').innerHTML='';$('list').innerHTML='';delete document.documentElement.dataset.entry;$('svg').innerHTML=`<g transform="${xf()}">${ROSE}</g>`;$('lpType').textContent='—';$('lpFacts').textContent='';$('lpStep').textContent='Fix the heading or course.';return;}
+  const H=h.v,I=S.leg==='in'?c.v:norm(c.v+180),O=norm(I+180),R=S.turn==='R';
+  curI=I;
+  const hold=R?'right':'left',anti=R?'left':'right',m=R?1:-1;
+  const Tsec=S.alt==='lo'?60:90,time=S.alt==='lo'?'1 min':'1.5 min';
+  const Wdir=0,W=0,TAS=100;
+  const WM=windModel(I,m,Tsec,W,Wdir,TAS);
+  const hasWind=W>0&&!WM.bad;
+  const r=norm(H-I),rr=R?r:norm(360-r);
+  const type=(rr>=290||rr<=110)?'Direct':(rr<=180?'Teardrop':'Parallel');
+  const T=norm(O-30*m);
+  const near=[[110,'Direct or Teardrop'],[180,'Teardrop or Parallel'],[290,'Parallel or Direct']].find(([b])=>Math.abs(((rr-b+540)%360)-180)<=5);
+  $('type').textContent=type;if(document.documentElement.dataset.entry!==type){$('entryTile').style.setProperty('--c',COL[type]);document.documentElement.dataset.entry=type;}
+  $('facts').innerHTML=[['Heading',fmt(H)],['Inbound',fmt(I)],['Outbound',fmt(O)],['Legs',time+' · '+(R?'R':'L')+' turns']].map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+  $('noteBox').innerHTML=near?`<div class="note">You're within 5° of a sector boundary: <b>${near[1]}</b> is acceptable.</div>`:'';
+  const hd=x=>`<span class="hd">${fmt(x)}</span>`;
+  const sgn=v=>(v>=0?'R ':'L ')+Math.abs(v).toFixed(0)+'°';
+  const hoW=hasWind?WM.ho:O,outTxt=hasWind?`${mmss(WM.tout)} (from wings level)`:time,inTxt=hasWind?` (heading about ${hd(WM.hi)})`:'';
+  const steps=[];
+  if(type==='Direct'){
+    steps.push(`Cross the fix and turn <b>${hold}</b> to the outbound heading ${hd(hoW)}.`);
+    steps.push(hasWind?`Fly outbound ${outTxt}.`:`Start timing abeam the fix (or wings level if you can't tell). Fly outbound ${time}, corrected for wind.`);
+    steps.push(`Turn <b>${hold}</b> to intercept the inbound course ${hd(I)}${inTxt} and track to the fix.`);
+  }else if(type==='Teardrop'){
+    steps.push(`Cross the fix and ${turnWord(H,T)} ${hd(T)}, 30° off outbound, into the holding side.`);
+    steps.push(`Fly ${hd(T)} for ${time}${hasWind?', corrected for wind':''}.`);
+    steps.push(`Turn <b>${hold}</b> to intercept the inbound course ${hd(I)}${inTxt} and track to the fix.`);
+  }else{
+    steps.push(`Cross the fix and turn <b>${anti}</b> to the outbound heading ${hd(O)}, on the non-holding side.`);
+    steps.push(`Fly ${hd(O)} for ${time}${hasWind?', corrected for wind':''}.`);
+    steps.push(`Turn <b>${anti}</b> (more than 180°, back through the holding side) to intercept the inbound course ${hd(I)}${inTxt}, or proceed direct to the fix.`);
+  }
+  steps.push(`At the fix, turn <b>${hold}</b> to outbound heading ${hd(hoW)} and fly the hold: outbound ${outTxt}, ${time} inbound legs, ${hold} turns.`);
+  $('list').innerHTML=steps.map(s=>`<li><span>${s}</span></li>`).join('');
+  if(LP.on){$('lpType').textContent=type+' entry';$('lpType').style.color=COL[type];$('lpFacts').textContent=`HDG ${fmt(H)} · IN ${fmt(I)} · ${R?'R':'L'} turns`;$('lpStep').innerHTML=steps[0];}
+  $('lpTurn').textContent=R?'Right turns':'Left turns';
+  const RS=148,sec=[['Direct',110,290,200],['Teardrop',290,360,325],['Parallel',0,110,55]];
+  const L=WM.Lnom,rr0=WM.r;
+  let g='';
+  for(const [n,a0,a1] of sec){const on=n===type;g+=LP.on?`<path d="${wedge(a0,a1,RS)}" fill="${COL[n]}" fill-opacity="${on?0.55:0.28}" stroke="#0e1a2b" stroke-opacity="0.9" stroke-width="5" vector-effect="non-scaling-stroke"/><path d="${wedge(a0,a1,RS)}" fill="none" stroke="${COL[n]}" stroke-width="${on?3:2}" vector-effect="non-scaling-stroke"/>`:`<path d="${wedge(a0,a1,RS)}" fill="${COL[n]}" fill-opacity="${on?0.32:0.1}" stroke="${COL[n]}" stroke-opacity="${on?0.9:0.35}" stroke-width="1"/>`;}
+  const nominal=`M0 ${f1(L)} L0 0 A${f1(rr0)} ${f1(rr0)} 0 0 1 ${f1(2*rr0)} 0 L${f1(2*rr0)} ${f1(L)} A${f1(rr0)} ${f1(rr0)} 0 0 1 0 ${f1(L)}`;
+  if(hasWind){
+    g+=`<path d="${nominal}" fill="none" stroke="#ffffff" stroke-opacity="0.35" stroke-width="1.5" stroke-dasharray="4 4"/>`;
+    const p=WM.pts.filter((_,i)=>i%2===0||i===WM.pts.length-1).map(([x,y],i)=>(i?'L':'M')+f1(x)+' '+f1(y)).join(' ');
+    g+=`<path d="${p}" fill="none" stroke="#ffffff" stroke-opacity="0.9" stroke-width="2.5" stroke-linejoin="round"/>`;
+  }else g+=`<path d="${nominal}" fill="none" stroke="${K.ink}" stroke-opacity="0.75" stroke-width="2.5"/>`;
+  const E={Direct:`M0 0 A20 20 0 0 1 40 0 L40 ${f1(L*0.85)}`,Teardrop:'M0 0 L37.3 64.6 A20 20 0 1 1 0 74.6 L0 12',Parallel:`M0 0 C0 -9 -7 -9 -7 0 L-7 ${f1(L+4)} A16 16 0 0 0 25 ${f1(L+4)} L25 ${f1(L-4)} Q25 ${f1(L*0.62)} 0 ${f1(L*0.42)} L0 12`};
+  g+=`<path d="${E[type]}" fill="none" stroke="${K.col[type]}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#hd)"/>`;
+  let lab='';
+  for(const [n,,,mid] of sec){const [x,y]=pt(I+mid*m,RS*0.7);const on=n===type;lab+=`<text x="${f1(x)}" y="${f1(y)}" text-anchor="middle" dominant-baseline="central" fill="${on?K.ink:K.mute}" font-size="${on?16:13}" font-weight="600" font-family="Barlow Condensed,Arial Narrow,sans-serif">${n}</text>`;}
+  const fb=norm(H+180),[px,py]=pt(fb,LP.on?LP.pr:176),[qx,qy]=pt(fb,14);
+  const plane=`<g transform="translate(${f1(px)} ${f1(py)}) rotate(${H}) scale(1.5)"><circle r="13" fill="${K.fix}" fill-opacity="${drag==='plane'?0.45:0.25}" stroke="${K.fix}" stroke-opacity="0.8"/><path d="M0 -9 L2 -3 L9 1 L9 3 L2 1 L1.5 6 L4 8 L4 9 L0 8 L-4 9 L-4 8 L-1.5 6 L-2 1 L-9 3 L-9 1 L-2 -3Z" fill="${K.plane}"/></g>`;
+  const pill=(b,r,txt,col)=>{const [x,y]=pt(b,r);return pillXY(x,y,txt,col);};const pillXY=(x,y,txt,col)=>{const w=txt.length*7.6+14;return `<g transform="translate(${f1(x)} ${f1(y)})"><rect x="${f1(-w/2)}" y="-11" width="${f1(w)}" height="22" rx="11" fill="${K.pillBg}" fill-opacity="0.92" stroke="${col}" stroke-width="1.5"/><text text-anchor="middle" dominant-baseline="central" fill="${K.pillTx}" font-size="12" font-weight="600" font-family="IBM Plex Mono,ui-monospace,monospace">${txt}</text></g>`;};
+  const inB=I+180+15*m;
+  const dA=b=>Math.abs(((norm(b)-norm(inB)+540)%360)-180);
+  const plB=dA(fb+14)>=dA(fb-14)?fb+14:fb-14;
+  const sg=plB===fb+14?1:-1;
+  const labels=pill(inB,128,'IN '+fmt(I),K.ink)+(LP.on?pillXY(px+sg*36*Math.cos(rad(fb)),py+sg*36*Math.sin(rad(fb)),'HDG '+fmt(H),K.fix):pill(plB,156,'HDG '+fmt(H),K.fix));
+  const [l0x,l0y]=pt(I+180,L),[hx,hy]=pt(I+180,HR),[ax,ay]=pt(I+180,HR-5),[bx,by]=pt(I+180,HR+5);
+  const hon=drag==='hold';
+  const handle=`<line x1="${f1(l0x)}" y1="${f1(l0y)}" x2="${f1(hx)}" y2="${f1(hy)}" stroke="${K.ink}" stroke-opacity="0.75" stroke-width="2.5"/><circle cx="${f1(hx)}" cy="${f1(hy)}" r="${hon?14:12}" fill="${K.ink}" fill-opacity="${hon?0.3:0.12}" stroke="${K.ink}" stroke-width="2"/><path d="M${f1(ax)} ${f1(ay)} L${f1(bx)} ${f1(by)}" stroke="${K.ink}" stroke-width="2.5" stroke-linecap="round"/>`;
+  $('svg').setAttribute('aria-valuenow',Math.round(H)||360);$('svg').setAttribute('aria-valuetext',`Heading ${fmt(H)}, ${type} entry`);
+  $('svg').setAttribute('aria-label',`${type} entry: heading ${fmt(H)}, inbound ${fmt(I)}, ${hold} turns${W>0?`, wind ${fmt(Wdir)} at ${W}`:''}`);
+  $('svg').innerHTML=`<defs><marker id="hd" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10Z" fill="${K.col[type]}"/></marker><marker id="ha" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="${K.ink}"/></marker><marker id="hw" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10Z" fill="${WCOL}"/></marker></defs><g transform="${xf()}">${ROSE}<g transform="rotate(${I}) scale(${m} 1)">${g}</g>${lab}<line x1="${f1(px)}" y1="${f1(py)}" x2="${f1(qx)}" y2="${f1(qy)}" stroke="${K.ink}" stroke-width="1.5" stroke-dasharray="5 5" marker-end="url(#ha)"/><circle r="6" fill="${K.fix}"/>${handle}${plane}${labels}</g>`;
+}
+document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{S[b.dataset.k]=b.dataset.v;render();}));
+document.querySelectorAll('.nudge').forEach(b=>b.addEventListener('click',()=>{const el=$(b.dataset.n);const p=parse(b.dataset.n);const v=norm((p.err?0:p.v)+(+b.dataset.d));el.value=fmt(v);render();}));
+const svg=$('svg');
+function toSvg(e){const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse());if(!LP.on)return q;const dx=q.x-LP.tx,dy=q.y-LP.ty,c=Math.cos(rad(LP.rot)),s=Math.sin(rad(LP.rot));return {x:(dx*c+dy*s)/LP.sc,y:(-dx*s+dy*c)/LP.sc};}
+function setCourse(I){$('crs').value=fmt(S.leg==='in'?I:I+180);}
+function setFrom(e){
+  const q=toSvg(e),dist=Math.hypot(q.x,q.y);
+  const b=norm(deg(Math.atan2(q.x,-q.y)));
+  if(dist<12)return;
+  const v=Math.round(norm(b+180));
+  if(drag==='hold')setCourse(v);else{$('hdg').value=fmt(v);if(LP.on)LP.pr=Math.max(24,dist);}
+  render();
+}
+function pick(q){
+  const c=[];
+  const h=parse('hdg');if(!h.err){const [x,y]=pt(h.v+180,LP.on?LP.pr:176);c.push(['plane',Math.hypot(q.x-x,q.y-y),30]);}
+  if(curI!=null){
+    const [hx,hy]=pt(curI+180,HR);let d=Math.hypot(q.x-hx,q.y-hy);
+    const ux=hx/HR,uy=hy/HR,t=q.x*ux+q.y*uy,perp=Math.abs(q.x*uy-q.y*ux);
+    if(t>18&&t<HR+12&&perp<16)d=Math.min(d,perp+8);
+    c.push(['hold',d,32]);
+  }
+  const k=LP.on?Math.max(1,1/LP.sc):1;
+  const hit=c.filter(([,d,lim])=>d<lim*k).sort((a,b)=>a[1]-b[1])[0];
+  return hit?hit[0]:(LP.on?'move':'plane');
+}
+const P=new Map();let G=null;
+function gStart(){const [a,b]=[...P.values()];G={mx:(a.x+b.x)/2,my:(a.y+b.y)/2,d:Math.hypot(b.x-a.x,b.y-a.y)||1,an:deg(Math.atan2(b.y-a.y,b.x-a.x)),tx:LP.tx,ty:LP.ty,sc:LP.sc,rot:LP.rot};}
+function gMove(){
+  const [a,b]=[...P.values()];const mx=(a.x+b.x)/2,my=(a.y+b.y)/2,d=Math.hypot(b.x-a.x,b.y-a.y)||1,an=deg(Math.atan2(b.y-a.y,b.x-a.x));
+  const c0=Math.cos(rad(G.rot)),s0=Math.sin(rad(G.rot)),dx=G.mx-G.tx,dy=G.my-G.ty,lx=(dx*c0+dy*s0)/G.sc,ly=(-dx*s0+dy*c0)/G.sc;
+  LP.sc=Math.min(8,Math.max(0.15,G.sc*d/G.d));LP.rot=G.rot+an-G.an;
+  const c=Math.cos(rad(LP.rot)),s=Math.sin(rad(LP.rot));
+  LP.tx=mx-LP.sc*(lx*c-ly*s);LP.ty=my-LP.sc*(lx*s+ly*c);render();
+}
+function moveStart(id,x,y){dragId=id;drag='move';G={x,y,tx:LP.tx,ty:LP.ty};}
+svg.addEventListener('pointerdown',e=>{
+  P.set(e.pointerId,{x:e.clientX,y:e.clientY});try{svg.setPointerCapture(e.pointerId)}catch(_){}
+  e.preventDefault();
+  if(LP.on&&P.size===2){drag='gesture';gStart();svg.classList.add('grabbing');render();return;}
+  if(P.size>1)return;
+  dragId=e.pointerId;drag=pick(toSvg(e));svg.classList.add('grabbing');
+  if(drag==='move')moveStart(e.pointerId,e.clientX,e.clientY);else setFrom(e);
+});
+svg.addEventListener('pointermove',e=>{
+  if(!P.has(e.pointerId)||!drag)return;P.set(e.pointerId,{x:e.clientX,y:e.clientY});e.preventDefault();
+  if(drag==='gesture'){if(P.size>=2)gMove();return;}
+  if(e.pointerId!==dragId)return;
+  if(drag==='move'){LP.tx=G.tx+e.clientX-G.x;LP.ty=G.ty+e.clientY-G.y;render();}
+  else setFrom(e);
+});
+function endP(e){
+  if(!P.delete(e.pointerId))return;
+  if(drag==='gesture'&&P.size===1){const [[id,q]]=[...P];moveStart(id,q.x,q.y);return;}
+  if(P.size===0&&drag){drag=false;dragId=null;svg.classList.remove('grabbing');render();}
+}
+['pointerup','pointercancel','lostpointercapture'].forEach(t=>svg.addEventListener(t,endP));
+const dialEl=document.querySelector('.dial');let stream=null,shotURL=null;
+function lpSize(){const w=$('loupe').clientWidth,h=$('loupe').clientHeight;svg.setAttribute('viewBox',`0 0 ${w} ${h}`);return [w,h];}
+function bgMsg(t){$('lpMsg').textContent=t;$('lpMsg').hidden=!t;}
+function camStop(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}$('cam').hidden=true;$('lpLive').textContent='Live camera';}
+async function camStart(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){bgMsg('Live camera isn\'t available here. Tap Photo to use the camera instead.');return;}
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
+    const v=$('cam');v.srcObject=stream;v.hidden=false;$('shot').hidden=true;bgMsg('');
+    try{await v.play()}catch(_){}
+    $('lpLive').textContent='Freeze';
+  }catch(err){stream=null;bgMsg('Live camera was blocked here. It works when the tool runs from your own site (GitHub Pages). For now, tap Photo to take a picture instead.');}
+}
+function showImg(b){if(shotURL)URL.revokeObjectURL(shotURL);shotURL=URL.createObjectURL(b);const i=$('shot');i.src=shotURL;i.hidden=false;bgMsg('');}
+function freeze(){const v=$('cam');if(!v.videoWidth)return;const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);c.toBlob(b=>{if(!b)return;showImg(b);camStop();},'image/jpeg',0.92);}
+function lpOpen(){
+  $('loupe').hidden=false;document.body.style.overflow='hidden';LP.on=true;$('lpSlot').appendChild(svg);
+  const [w,h]=lpSize();if(!LP.init){LP.tx=w/2;LP.ty=h/2;LP.sc=Math.min(w,h)*0.4/200;LP.rot=0;LP.init=true;}
+  svg.style.opacity=$('lpOp').value/100;render();$('lpDone').focus();
+}
+function lpClose(){
+  camStop();LP.on=false;drag=false;P.clear();$('loupe').hidden=true;document.body.style.overflow='';
+  dialEl.appendChild(svg);svg.setAttribute('viewBox','-200 -200 400 400');svg.style.opacity='';render();$('lpOpen').focus();
+}
+$('lpOpen').addEventListener('click',lpOpen);
+$('lpDone').addEventListener('click',lpClose);
+$('lpLive').addEventListener('click',()=>{stream?freeze():camStart();});
+$('lpFile').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(f){camStop();showImg(f);}e.target.value='';});
+$('lpTurn').addEventListener('click',()=>{S.turn=S.turn==='R'?'L':'R';render();});
+$('lpNorth').addEventListener('click',()=>{LP.rot=0;render();});
+$('lpOp').addEventListener('input',e=>{svg.style.opacity=e.target.value/100;});
+function dim(){const f=`brightness(${1-$('lpDim').value/100})`;$('cam').style.filter=f;$('shot').style.filter=f;}
+$('lpDim').addEventListener('input',dim);dim();
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&LP.on)lpClose();});
+window.addEventListener('resize',()=>{if(LP.on){lpSize();render();}});
+{
+  const root=document.documentElement,btn=$('themeBtn');
+  const sys=()=>(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';
+  let cur=null;try{cur=localStorage.getItem('holdTheme')}catch(e){}
+  if(cur!=='dark'&&cur!=='light')cur=null;
+  const eff=()=>cur||sys();
+  const apply=()=>{if(cur)root.setAttribute('data-theme',cur);else root.removeAttribute('data-theme');btn.textContent=eff()==='dark'?'Light':'Dark';render();};
+  if(mqD&&mqD.addEventListener)mqD.addEventListener('change',()=>{if(!cur)render();});
+  btn.addEventListener('click',()=>{cur=eff()==='dark'?'light':'dark';try{localStorage.setItem('holdTheme',cur)}catch(e){}apply();});
+  apply();
+}
+svg.addEventListener('keydown',e=>{
+  const d={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1}[e.key];if(!d)return;
+  e.preventDefault();const step=d*(e.shiftKey?10:1);
+  if(e.altKey){if(curI!=null)setCourse(curI+step);}
+  else{const p=parse('hdg');$('hdg').value=fmt((p.err?0:p.v)+step);}
+  render();
+});
+FIELDS.forEach(id=>{$(id).addEventListener('input',render);if(['hdg','crs'].includes(id))$(id).addEventListener('blur',()=>{const p=parse(id);if(!p.err)$(id).value=fmt(p.v);});});
+render();
+}
+</script>
+</body>
+</html>
