@@ -19,7 +19,7 @@
 /* Layout: hold inputs beside the instrument; instrument first on phones.
    Look: SCDA family — grey instrument panel with a faint blue cast, steel-blue accent,
    condensed uppercase labels, mono figures; the dial stays a dark instrument face. */
-:root{--paper:#D5DCE4;--surface:#F4F7FA;--field:#E6ECF2;--ink:#0F141A;--muted:#546170;--rule:#B5C0CC;--accent:#1F5FA8;--accent-bg:#DCE7F3;--accent-ink:#FFFFFF;--warn:#B3261A;--warn-bg:#F1E6DC;--label:#D2601A;--face:#0e1a2b;
+:root{--paper:#C2CCD8;--surface:#D2DBE5;--field:#C5D0DC;--ink:#0F141A;--muted:#4A5767;--rule:#B3BFCD;--accent:#1F5FA8;--accent-bg:#DCE7F3;--accent-ink:#FFFFFF;--warn:#B3261A;--warn-bg:#F1E6DC;--label:#D2601A;--face:#0e1a2b;
 --f-display:'Barlow Condensed','Arial Narrow','Helvetica Neue',Arial,sans-serif;--f-body:'Barlow',-apple-system,'Helvetica Neue',Arial,sans-serif;--f-data:'IBM Plex Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace;color-scheme:light}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--paper:#26292D;--surface:#31353A;--field:#282B2F;--ink:#EEF0F2;--muted:#B0B5BB;--rule:#4A4F55;--accent:#B79CF0;--accent-bg:#2D2640;--accent-ink:#1E2023;--warn:#FF8F7D;--warn-bg:#3A2D2A;--label:#F29A4B;color-scheme:dark}}
 :root[data-theme=dark]{--paper:#26292D;--surface:#31353A;--field:#282B2F;--ink:#EEF0F2;--muted:#B0B5BB;--rule:#4A4F55;--accent:#B79CF0;--accent-bg:#2D2640;--accent-ink:#1E2023;--warn:#FF8F7D;--warn-bg:#3A2D2A;--label:#F29A4B;color-scheme:dark}
@@ -74,7 +74,7 @@ h2{font-family:var(--f-display);font-weight:600;font-size:22px;margin:0;text-tra
 .instgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,240px);gap:18px;align-items:start}
 @media(max-width:640px){.instgrid{grid-template-columns:minmax(0,1fr)}}
 .dialcol{display:grid;gap:12px;justify-items:center}
-.dial{background:radial-gradient(circle at 50% 42%,#ffffff,var(--field) 75%);border:1px solid var(--rule);border-radius:8px;padding:10px;aspect-ratio:1;width:100%;max-width:520px;box-shadow:0 8px 20px rgba(15,20,26,.10)}
+.dial{background:radial-gradient(circle at 50% 42%,#DCE4EC,var(--field) 75%);border:1px solid var(--rule);border-radius:8px;padding:10px;aspect-ratio:1;width:100%;max-width:520px;box-shadow:0 8px 20px rgba(15,20,26,.10)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .dial{background:radial-gradient(circle at 50% 42%,#16263d,var(--face) 72%);border-color:transparent;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06),0 8px 20px rgba(0,0,0,.3)}}
 :root[data-theme=dark] .dial{background:radial-gradient(circle at 50% 42%,#16263d,var(--face) 72%);border-color:transparent;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06),0 8px 20px rgba(0,0,0,.3)}
 .dial svg{width:100%;height:100%;display:block;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
@@ -83,7 +83,8 @@ h2{font-family:var(--f-display);font-weight:600;font-size:22px;margin:0;text-tra
 .lpOpen{width:100%;max-width:520px}
 .side{display:grid;gap:10px}
 .entry{border:1px solid var(--rule);border-left:6px solid var(--c,var(--accent));border-radius:6px;padding:10px 14px;background:color-mix(in srgb,var(--c,var(--accent)) 16%,var(--surface));transition:background-color .25s,border-color .25s}
-.entry .type{font:600 clamp(40px,6vw,54px)/1 var(--f-display);text-transform:uppercase;letter-spacing:.02em;margin-top:4px}
+.entry{container-type:inline-size}
+.entry .type{font:600 clamp(28px,17cqi,54px)/1 var(--f-display);white-space:nowrap;text-transform:uppercase;letter-spacing:.02em;margin-top:4px}
 .readout{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .readout div{background:var(--surface);border:1px solid var(--rule);border-left:4px solid var(--accent);border-radius:6px;padding:8px 12px}
 .readout dt{font:500 13px var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
@@ -269,7 +270,7 @@ function parseNum(id,min,max,label){
 function turnWord(from,to){const d=((to-from+540)%360)-180;if(Math.abs(d)<3)return 'maintain heading';return d>0?'turn right to':'turn left to';}
 function wedge(a0,a1,R){const [x0,y0]=pt(a0,R),[x1,y1]=pt(a1,R);const large=((a1-a0+360)%360)>180?1:0;return `M0 0 L${f1(x0)} ${f1(y0)} A${R} ${R} 0 ${large} 1 ${f1(x1)} ${f1(y1)}Z`;}
 const KD={tick:'#7f93ad',card:'#ffffff',num:'#9fb0c4',ink:'#ffffff',mute:'#9fb0c4',fix:'#ff5fa8',plane:'#ffffff',pillBg:'#0e1a2b',pillTx:'#ffffff',col:COL};
-const KL={tick:'#7a8796',card:'#0F141A',num:'#546170',ink:'#0F141A',mute:'#546170',fix:'#c01d6f',plane:'#0F141A',pillBg:'#F4F7FA',pillTx:'#0F141A',col:{Direct:'#127a6c',Teardrop:'#5b4bc4',Parallel:'#c0501c'}};
+const KL={tick:'#7a8796',card:'#0F141A',num:'#546170',ink:'#0F141A',mute:'#546170',fix:'#c01d6f',plane:'#0F141A',pillBg:'#D2DBE5',pillTx:'#0F141A',col:{Direct:'#127a6c',Teardrop:'#5b4bc4',Parallel:'#c0501c'}};
 function rose(K){
   let s='';
   for(let a=0;a<360;a+=10){const [x0,y0]=pt(a,186),[x1,y1]=pt(a,a%30?180:174);s+=`<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="${K.tick}" stroke-width="${a%30?1:1.6}"/>`;}
@@ -305,6 +306,13 @@ function windModel(I,m,Tsec,W,Wdir,TAS){
   else for(let k=0;k<26;k++){const mid=(lo+hi)/2;if(sim(mid).tin<Tsec)lo=mid;else hi=mid;}
   const tout=(lo+hi)/2,res=sim(tout,true);
   return {r,Lnom,wca,hi:I+wca,ho:I+180-3*wca,gsIn,gsOut,tout,pts:res.pts,miss:res.x,flag,head};
+}
+/* Parallel entry: outbound just off the inbound course on the non-holding side, ~225° turn back
+   through the holding side, then a 45° intercept that joins the inbound course near the fix. */
+function parPath(L){
+  const d=6,r=16,Le=L,c=-d+r,k=Math.SQRT1_2;
+  const x1=c+r*k,y1=Le-r*k,yi=y1-x1;
+  return `M0 0 Q${-d} 0 ${-d} 8 L${-d} ${f1(Le)} A${r} ${r} 0 1 0 ${f1(x1)} ${f1(y1)} L9 ${f1(yi+9)} Q0 ${f1(yi)} 0 ${f1(yi-9)} L0 12`;
 }
 function render(){
   const K=isLight()?KL:KD,ROSE=K===KL?ROSE_L:ROSE_D;
@@ -377,7 +385,7 @@ function render(){
     const p=WM.pts.filter((_,i)=>i%2===0||i===WM.pts.length-1).map(([x,y],i)=>(i?'L':'M')+f1(x)+' '+f1(y)).join(' ');
     g+=`<path d="${p}" fill="none" stroke="#ffffff" stroke-opacity="0.9" stroke-width="2.5" stroke-linejoin="round"/>`;
   }else g+=`<path d="${nominal}" fill="none" stroke="${K.ink}" stroke-opacity="0.75" stroke-width="2.5"/>`;
-  const E={Direct:`M0 0 A20 20 0 0 1 40 0 L40 ${f1(L*0.85)}`,Teardrop:'M0 0 L37.3 64.6 A20 20 0 1 1 0 74.6 L0 12',Parallel:`M0 0 C0 -9 -7 -9 -7 0 L-7 ${f1(L+4)} A16 16 0 0 0 25 ${f1(L+4)} L25 ${f1(L-4)} Q25 ${f1(L*0.62)} 0 ${f1(L*0.42)} L0 12`};
+  const E={Direct:`M0 0 A20 20 0 0 1 40 0 L40 ${f1(L*0.85)}`,Teardrop:'M0 0 L37.3 64.6 A20 20 0 1 1 0 74.6 L0 12',Parallel:parPath(L)};
   g+=`<path d="${E[type]}" fill="none" stroke="${K.col[type]}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#hd)"/>`;
   let lab='';
   for(const [n,,,mid] of sec){const [x,y]=pt(I+mid*m,RS*0.7);const on=n===type;lab+=`<text x="${f1(x)}" y="${f1(y)}" text-anchor="middle" dominant-baseline="central" fill="${on?K.ink:K.mute}" font-size="${on?16:13}" font-weight="600" font-family="Barlow Condensed,Arial Narrow,sans-serif">${n}</text>`;}
