@@ -63,6 +63,14 @@ h2{font-family:var(--f-display);font-weight:600;font-size:22px;margin:0;text-tra
 .seg button+button{border-left:1px solid var(--rule)}
 .seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);box-shadow:inset 0 -3px 0 rgba(0,0,0,.25)}
 .err{color:var(--warn);font-size:14px}.err:empty{display:none}
+[hidden]{display:none!important}
+.txtin{font:600 20px var(--f-data);text-transform:uppercase;letter-spacing:.06em}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.duo .numin{font-size:20px}
+.sub{font-size:13px;color:var(--muted)}
+.clr{margin:0 0 14px;padding:10px 12px;border-radius:6px;background:var(--accent-bg);border-left:4px solid var(--accent);font:500 15px var(--f-body)}
+.clr:empty{display:none}
+.clr b{font-family:var(--f-display);text-transform:uppercase;letter-spacing:.08em;font-size:13px;color:var(--muted);display:block}
 .instgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,240px);gap:18px;align-items:start}
 @media(max-width:640px){.instgrid{grid-template-columns:minmax(0,1fr)}}
 .dialcol{display:grid;gap:12px;justify-items:center}
@@ -79,7 +87,8 @@ h2{font-family:var(--f-display);font-weight:600;font-size:22px;margin:0;text-tra
 .readout{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .readout div{background:var(--surface);border:1px solid var(--rule);border-left:4px solid var(--accent);border-radius:6px;padding:8px 12px}
 .readout dt{font:500 13px var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
-.readout dd{margin:2px 0 0;font:600 22px var(--f-data);font-variant-numeric:tabular-nums;white-space:nowrap}
+.readout dd{margin:2px 0 0;font:600 20px var(--f-data);font-variant-numeric:tabular-nums;white-space:nowrap}
+.readout div:last-child dd{white-space:normal}
 .readout div:last-child dd{font-size:17px}
 .note{padding:10px 12px;border-radius:6px;background:var(--warn-bg);border-left:4px solid var(--label);font-size:14px}
 ol{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;gap:12px}
@@ -116,6 +125,14 @@ ol li::before{content:counter(s);display:grid;place-items:center;width:30px;heig
 <section class="in panel" aria-labelledby="h-hold">
 <div class="panel-head"><h2 id="h-hold">Hold</h2></div>
 <div class="field">
+<span class="lbl" id="kindLab">Hold type</span>
+<div class="seg" role="group" aria-labelledby="kindLab">
+<button type="button" data-k="kind" data-v="fix">Fix</button>
+<button type="button" data-k="kind" data-v="vor">VOR</button>
+<button type="button" data-k="kind" data-v="dme">DME</button>
+</div>
+</div>
+<div class="field">
 <label class="lbl" for="hdg">Heading at the fix</label>
 <div class="row">
 <button class="nudge" data-n="hdg" data-d="-5" aria-label="Heading minus 5">−5</button>
@@ -124,7 +141,28 @@ ol li::before{content:counter(s);display:grid;place-items:center;width:30px;heig
 </div>
 <div class="err" id="hdgErr" role="alert"></div>
 </div>
-<div class="field">
+<div class="field" data-show="vor dme" hidden>
+<label class="lbl" for="ident">Station ident <span class="sub">(optional)</span></label>
+<input type="text" class="numin txtin" id="ident" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. YVR" value="">
+</div>
+<div class="field" data-show="vor dme" hidden>
+<label class="lbl" for="rad">Radial</label>
+<div class="row">
+<button class="nudge" data-n="rad" data-d="-5" aria-label="Radial minus 5">−5</button>
+<input type="text" class="numin" id="rad" inputmode="numeric" maxlength="3" autocomplete="off" value="270">
+<button class="nudge" data-n="rad" data-d="5" aria-label="Radial plus 5">+5</button>
+</div>
+<div class="err" id="radErr" role="alert"></div>
+</div>
+<div class="field" data-show="dme" hidden>
+<div>
+<div class="field"><label class="lbl" for="dfix">DME fix</label><div class="row"><button class="nudge" data-n="dfix" data-d="-1" aria-label="DME fix minus 1">−1</button><input type="text" class="numin" id="dfix" inputmode="decimal" maxlength="5" autocomplete="off" value="10"><button class="nudge" data-n="dfix" data-d="1" aria-label="DME fix plus 1">+1</button></div></div>
+<div class="field"><label class="lbl" for="dend">Outbound limit</label><div class="row"><button class="nudge" data-n="dend" data-d="-1" aria-label="Outbound limit minus 1">−1</button><input type="text" class="numin" id="dend" inputmode="decimal" maxlength="5" autocomplete="off" value="15"><button class="nudge" data-n="dend" data-d="1" aria-label="Outbound limit plus 1">+1</button></div></div>
+</div>
+<div class="err" id="dmeErr" role="alert"></div>
+<div class="sub">“Hold between 10 and 15 DME”: the fix is the first number (where you turn outbound), the limit is the second (where you turn inbound).</div>
+</div>
+<div class="field" data-show="fix">
 <label class="lbl" for="crs">Hold course</label>
 <div class="row">
 <button class="nudge" data-n="crs" data-d="-5" aria-label="Course minus 5">−5</button>
@@ -144,7 +182,7 @@ ol li::before{content:counter(s);display:grid;place-items:center;width:30px;heig
 <button type="button" data-k="turn" data-v="L">Non-std (L)</button>
 </div>
 </div>
-<div class="field">
+<div class="field" data-show="fix vor">
 <span class="lbl" id="altLab">Altitude</span>
 <div class="seg" role="group" aria-labelledby="altLab">
 <button type="button" data-k="alt" data-v="lo">≤ 14,000 ft</button>
@@ -167,8 +205,9 @@ ol li::before{content:counter(s);display:grid;place-items:center;width:30px;heig
 
 <section class="steps panel" aria-labelledby="h-steps">
 <div class="panel-head"><h2 id="h-steps">How to enter</h2></div>
+<p class="clr" id="clr"></p>
 <ol id="list"></ol>
-<div class="foot">Training aid only. Verify procedures and holding speeds against current TC AIM RAC 10.</div>
+<div class="foot">Training aid only. DME is slant range. Verify procedures and holding speeds against current TC AIM RAC 10.</div>
 </section>
 </div>
 </div>
@@ -193,14 +232,18 @@ ol li::before{content:counter(s);display:grid;place-items:center;width:30px;heig
 <script>
 {
 const $=id=>document.getElementById(id);
-const S={leg:'in',turn:'R',alt:'lo'};
+const S={kind:'fix',leg:'in',turn:'R',alt:'lo'};
 let drag=false,curI=null,dragId=null;
 const LP={on:false,tx:0,ty:0,sc:1,rot:0,init:false,pr:176};
 const mqD=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
 const isLight=()=>{if(LP.on)return false;const t=document.documentElement.getAttribute('data-theme');return t?t==='light':!(mqD&&mqD.matches);};
 const xf=()=>LP.on?`translate(${LP.tx.toFixed(1)} ${LP.ty.toFixed(1)}) rotate(${LP.rot.toFixed(2)}) scale(${LP.sc.toFixed(4)})`:'';
 const HR=176,WR0=40,WK=2.2,WMAX=60;
-const FIELDS=['hdg','crs'];
+const FIELDS=['hdg','crs','rad','dfix','dend','ident'];
+const CARD=['N','NE','E','SE','S','SW','W','NW'];
+const card=b=>CARD[Math.round(norm(b)/45)%8];
+function parseDme(id){const raw=$(id).value.trim();if(raw==='')return {err:'Enter a DME distance.'};if(!/^\d{1,3}(\.\d)?$/.test(raw))return {err:'DME like 10 or 10.5.'};const v=+raw;if(v<=0||v>199.9)return {err:'DME 0.1–199.9.'};return {v};}
+const nm=v=>(Math.round(v*10)/10).toString();
 try{const s=JSON.parse(localStorage.getItem('holdEntry')||'null');if(s){Object.assign(S,s.S||{});for(const f of FIELDS)if(s[f]!=null)$(f).value=s[f];if(s.h)$('hdg').value=s.h;if(s.c)$('crs').value=s.c;}}catch(e){}
 const norm=a=>((a%360)+360)%360;
 const fmt=a=>{const v=Math.round(norm(a));return String(v===0?360:v).padStart(3,'0')};
@@ -265,15 +308,25 @@ function windModel(I,m,Tsec,W,Wdir,TAS){
 }
 function render(){
   const K=isLight()?KL:KD,ROSE=K===KL?ROSE_L:ROSE_D;
-  const h=parse('hdg'),c=parse('crs');
-  $('hdgErr').textContent=h.err||'';$('crsErr').textContent=c.err||'';
+  const KIND=S.kind;
+  document.querySelectorAll('[data-show]').forEach(el=>{el.hidden=!el.dataset.show.split(' ').includes(KIND);});
+  const h=parse('hdg'),c=KIND==='fix'?parse('crs'):{v:0},rd=KIND==='fix'?{v:0}:parse('rad');
+  let df={v:0},de={v:0},dErr='';
+  if(KIND==='dme'){df=parseDme('dfix');de=parseDme('dend');dErr=df.err||de.err||(Math.abs(df.v-de.v)<0.5?'The limit must differ from the fix by at least 0.5 NM.':'');}
+  $('hdgErr').textContent=h.err||'';$('crsErr').textContent=KIND==='fix'?(c.err||''):'';$('radErr').textContent=KIND==='fix'?'':(rd.err||'');$('dmeErr').textContent=dErr;
+  if(rd.err&&KIND!=='fix')c.err=rd.err;if(dErr)c.err=dErr;
   document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',S[b.dataset.k]===b.dataset.v));
   try{const o={S};for(const f of FIELDS)o[f]=$(f).value;localStorage.setItem('holdEntry',JSON.stringify(o))}catch(e){}
-  if(h.err||c.err){$('type').textContent='—';$('facts').textContent='Fix the highlighted field to see the entry.';$('noteBox').innerHTML='';$('list').innerHTML='';delete document.documentElement.dataset.entry;$('svg').innerHTML=`<g transform="${xf()}">${ROSE}</g>`;$('lpType').textContent='—';$('lpFacts').textContent='';$('lpStep').textContent='Fix the heading or course.';return;}
-  const H=h.v,I=S.leg==='in'?c.v:norm(c.v+180),O=norm(I+180),R=S.turn==='R';
+  if(h.err||c.err){$('type').textContent='—';$('facts').textContent='Fix the highlighted field to see the entry.';$('noteBox').innerHTML='';$('list').innerHTML='';delete document.documentElement.dataset.entry;$('svg').innerHTML=`<g transform="${xf()}">${ROSE}</g>`;$('lpType').textContent='—';$('lpFacts').textContent='';$('lpStep').textContent='Fix the heading or course.';$('clr').innerHTML='';return;}
+  const H=h.v,R=S.turn==='R';
+  const away=KIND==='dme'&&de.v>df.v;
+  const I=KIND==='fix'?(S.leg==='in'?c.v:norm(c.v+180)):KIND==='vor'?norm(rd.v+180):(away?norm(rd.v+180):norm(rd.v)),O=norm(I+180);
+  const legNM=KIND==='dme'?Math.abs(de.v-df.v):0;
+  const ID=($('ident').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,''))||(KIND==='dme'?'the VOR/DME':'the VOR');
+  const flag=KIND==='dme'&&!away?'FROM':'TO';
   curI=I;
   const hold=R?'right':'left',anti=R?'left':'right',m=R?1:-1;
-  const Tsec=S.alt==='lo'?60:90,time=S.alt==='lo'?'1 min':'1.5 min';
+  const Tsec=S.alt==='lo'?60:90,time=KIND==='dme'?`${nm(legNM)} NM (to ${nm(de.v)} DME)`:(S.alt==='lo'?'1 min':'1.5 min');
   const Wdir=0,W=0,TAS=100;
   const WM=windModel(I,m,Tsec,W,Wdir,TAS);
   const hasWind=W>0&&!WM.bad;
@@ -282,31 +335,40 @@ function render(){
   const T=norm(O-30*m);
   const near=[[110,'Direct or Teardrop'],[180,'Teardrop or Parallel'],[290,'Parallel or Direct']].find(([b])=>Math.abs(((rr-b+540)%360)-180)<=5);
   $('type').textContent=type;if(document.documentElement.dataset.entry!==type){$('entryTile').style.setProperty('--c',COL[type]);document.documentElement.dataset.entry=type;}
-  $('facts').innerHTML=[['Heading',fmt(H)],['Inbound',fmt(I)],['Outbound',fmt(O)],['Legs',time+' · '+(R?'R':'L')+' turns']].map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+  const FACTS=KIND==='fix'?[['Heading',fmt(H)],['Inbound',fmt(I)],['Outbound',fmt(O)],['Legs',time+' · '+(R?'R':'L')+' turns']]
+    :KIND==='vor'?[['Radial',fmt(rd.v)],['Inbound',fmt(I)],['Set course',fmt(I)+' TO'],['Legs',(S.alt==='lo'?'1 min':'1.5 min')+' · '+(R?'R':'L')+' turns']]
+    :[['Radial',fmt(rd.v)],['Inbound',fmt(I)+' '+flag],['DME',nm(df.v)+' → '+nm(de.v)],['Legs',nm(legNM)+' NM · '+(R?'R':'L')+' turns']];
+  $('facts').innerHTML=FACTS.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
   $('noteBox').innerHTML=near?`<div class="note">You're within 5° of a sector boundary: <b>${near[1]}</b> is acceptable.</div>`:'';
   const hd=x=>`<span class="hd">${fmt(x)}</span>`;
   const sgn=v=>(v>=0?'R ':'L ')+Math.abs(v).toFixed(0)+'°';
   const hoW=hasWind?WM.ho:O,outTxt=hasWind?`${mmss(WM.tout)} (from wings level)`:time,inTxt=hasWind?` (heading about ${hd(WM.hi)})`:'';
   const steps=[];
+  const isD=KIND==='dme';
+  const fixTxt=KIND==='fix'?'the fix':KIND==='vor'?ID:`${nm(df.v)} DME on the ${fmt(rd.v)} radial`;
+  const outLim=isD?`until ${nm(de.v)} DME`:'';
+  const dirW=card(rd.v);
+  $('clr').innerHTML=KIND==='fix'?'':`<b>Clearance</b>Hold ${dirW} of ${KIND==='vor'?ID:ID} on the ${fmt(rd.v)} radial${isD?`, between ${nm(df.v)} and ${nm(de.v)} DME`:''}${R?'':', left turns'}.`;
+  if(KIND!=='fix')steps.push(`Set the course to ${hd(I)} with a <b>${flag}</b> indication (inbound ${flag==='TO'?'toward':'away from'} ${ID}).`+(isD?` The fix is <b>${nm(df.v)} DME</b>; the outbound leg ends at <b>${nm(de.v)} DME</b>.`:''));
   if(type==='Direct'){
-    steps.push(`Cross the fix and turn <b>${hold}</b> to the outbound heading ${hd(hoW)}.`);
-    steps.push(hasWind?`Fly outbound ${outTxt}.`:`Start timing abeam the fix (or wings level if you can't tell). Fly outbound ${time}, corrected for wind.`);
-    steps.push(`Turn <b>${hold}</b> to intercept the inbound course ${hd(I)}${inTxt} and track to the fix.`);
+    steps.push(`Cross ${fixTxt} and turn <b>${hold}</b> to the outbound heading ${hd(hoW)}.`);
+    steps.push(isD?`Fly outbound ${outLim}, corrected for wind. No timing: ATC specified distance.`:hasWind?`Fly outbound ${outTxt}.`:`Start timing abeam the fix (or wings level if you can't tell). Fly outbound ${time}, corrected for wind.`);
+    steps.push(`Turn <b>${hold}</b> to intercept the inbound course ${hd(I)}${inTxt} and track to ${KIND==="fix"?"the fix":fixTxt}.`);
   }else if(type==='Teardrop'){
-    steps.push(`Cross the fix and ${turnWord(H,T)} ${hd(T)}, 30° off outbound, into the holding side.`);
-    steps.push(`Fly ${hd(T)} for ${time}${hasWind?', corrected for wind':''}.`);
-    steps.push(`Turn <b>${hold}</b> to intercept the inbound course ${hd(I)}${inTxt} and track to the fix.`);
+    steps.push(`Cross ${fixTxt} and ${turnWord(H,T)} ${hd(T)}, 30° off outbound, into the holding side.`);
+    steps.push(isD?`Fly ${hd(T)} ${outLim}.`:`Fly ${hd(T)} for ${time}${hasWind?', corrected for wind':''}.`);
+    steps.push(`Turn <b>${hold}</b> to intercept the inbound course ${hd(I)}${inTxt} and track to ${KIND==="fix"?"the fix":fixTxt}.`);
   }else{
-    steps.push(`Cross the fix and turn <b>${anti}</b> to the outbound heading ${hd(O)}, on the non-holding side.`);
-    steps.push(`Fly ${hd(O)} for ${time}${hasWind?', corrected for wind':''}.`);
-    steps.push(`Turn <b>${anti}</b> (more than 180°, back through the holding side) to intercept the inbound course ${hd(I)}${inTxt}, or proceed direct to the fix.`);
+    steps.push(`Cross ${fixTxt} and turn <b>${anti}</b> to the outbound heading ${hd(O)}, on the non-holding side.`);
+    steps.push(isD?`Fly ${hd(O)} ${outLim}.`:`Fly ${hd(O)} for ${time}${hasWind?', corrected for wind':''}.`);
+    steps.push(`Turn <b>${anti}</b> (more than 180°, back through the holding side) to intercept the inbound course ${hd(I)}${inTxt}, or proceed direct to ${KIND==='fix'?'the fix':fixTxt}.`);
   }
-  steps.push(`At the fix, turn <b>${hold}</b> to outbound heading ${hd(hoW)} and fly the hold: outbound ${outTxt}, ${time} inbound legs, ${hold} turns.`);
+  steps.push(isD?`At ${nm(df.v)} DME, turn <b>${hold}</b> to outbound heading ${hd(O)}. Turn inbound at ${nm(de.v)} DME, track ${hd(I)} ${flag} ${ID}, and turn outbound again at ${nm(df.v)} DME. Report entering the hold.`:`At ${KIND==='vor'?ID:'the fix'}, turn <b>${hold}</b> to outbound heading ${hd(hoW)} and fly the hold: outbound ${outTxt}, ${time} inbound legs, ${hold} turns.`);
   $('list').innerHTML=steps.map(s=>`<li><span>${s}</span></li>`).join('');
   if(LP.on){$('lpType').textContent=type+' entry';$('lpType').style.color=COL[type];$('lpFacts').textContent=`HDG ${fmt(H)} · IN ${fmt(I)} · ${R?'R':'L'} turns`;$('lpStep').innerHTML=steps[0];}
   $('lpTurn').textContent=R?'Right turns':'Left turns';
   const RS=148,sec=[['Direct',110,290,200],['Teardrop',290,360,325],['Parallel',0,110,55]];
-  const L=WM.Lnom,rr0=WM.r;
+  const L=isD?Math.max(36,Math.min(118,legNM*13)):WM.Lnom,rr0=WM.r;
   let g='';
   for(const [n,a0,a1] of sec){const on=n===type;g+=LP.on?`<path d="${wedge(a0,a1,RS)}" fill="${COL[n]}" fill-opacity="${on?0.55:0.28}" stroke="#0e1a2b" stroke-opacity="0.9" stroke-width="5" vector-effect="non-scaling-stroke"/><path d="${wedge(a0,a1,RS)}" fill="none" stroke="${COL[n]}" stroke-width="${on?3:2}" vector-effect="non-scaling-stroke"/>`:`<path d="${wedge(a0,a1,RS)}" fill="${COL[n]}" fill-opacity="${on?0.32:0.1}" stroke="${COL[n]}" stroke-opacity="${on?0.9:0.35}" stroke-width="1"/>`;}
   const nominal=`M0 ${f1(L)} L0 0 A${f1(rr0)} ${f1(rr0)} 0 0 1 ${f1(2*rr0)} 0 L${f1(2*rr0)} ${f1(L)} A${f1(rr0)} ${f1(rr0)} 0 0 1 0 ${f1(L)}`;
@@ -330,15 +392,33 @@ function render(){
   const [l0x,l0y]=pt(I+180,L),[hx,hy]=pt(I+180,HR),[ax,ay]=pt(I+180,HR-5),[bx,by]=pt(I+180,HR+5);
   const hon=drag==='hold';
   const handle=`<line x1="${f1(l0x)}" y1="${f1(l0y)}" x2="${f1(hx)}" y2="${f1(hy)}" stroke="${K.ink}" stroke-opacity="0.75" stroke-width="2.5"/><circle cx="${f1(hx)}" cy="${f1(hy)}" r="${hon?14:12}" fill="${K.ink}" fill-opacity="${hon?0.3:0.12}" stroke="${K.ink}" stroke-width="2"/><path d="M${f1(ax)} ${f1(ay)} L${f1(bx)} ${f1(by)}" stroke="${K.ink}" stroke-width="2.5" stroke-linecap="round"/>`;
+  const toAbs=(x,y)=>{const xs=m*x,c0=Math.cos(rad(I)),s0=Math.sin(rad(I));return [xs*c0-y*s0,xs*s0+y*c0];};
+  const vorSym=(x,y,sc)=>`<g transform="translate(${f1(x)} ${f1(y)}) scale(${sc})"><rect x="-11" y="-11" width="22" height="22" fill="${K.pillBg}" fill-opacity="0.9" stroke="${K.fix}" stroke-width="2"/><path d="M-8 0 L-4 -7 L4 -7 L8 0 L4 7 L-4 7Z" fill="none" stroke="${K.fix}" stroke-width="2"/><circle r="2" fill="${K.fix}"/></g>`;
+  let fixMark=`<circle r="6" fill="${K.fix}"/>`,dmeLab='';
+  if(KIND==='vor')fixMark=vorSym(0,0,1);
+  if(isD){
+    const sd=Math.min(128,Math.max(away?40:L+40,df.v*12));
+    const [sx,sy]=away?pt(I,sd):pt(I+180,sd);
+    const [ex,ey]=away?pt(I+180,150):pt(I,150);
+    fixMark=`<line x1="${f1(sx)}" y1="${f1(sy)}" x2="${f1(ex)}" y2="${f1(ey)}" stroke="${K.mute}" stroke-width="1.2" stroke-dasharray="3 5"/>`+vorSym(sx,sy,0.9)+`<circle r="6" fill="${K.fix}"/>`;
+    const [ax1,ay1]=toAbs(-26,4),[bx1,by1]=toAbs(2*rr0+30,L);
+    dmeLab=pillXY(ax1,ay1,nm(df.v)+' DME',K.fix)+pillXY(bx1,by1,nm(de.v)+' DME',K.ink);
+    const [lx,ly]=toAbs(m*36,away?-sd:sd);dmeLab+=pillXY(lx,ly,(ID.startsWith('the ')?'VOR/DME':ID),K.mute);
+  }
   $('svg').setAttribute('aria-valuenow',Math.round(H)||360);$('svg').setAttribute('aria-valuetext',`Heading ${fmt(H)}, ${type} entry`);
   $('svg').setAttribute('aria-label',`${type} entry: heading ${fmt(H)}, inbound ${fmt(I)}, ${hold} turns${W>0?`, wind ${fmt(Wdir)} at ${W}`:''}`);
-  $('svg').innerHTML=`<defs><marker id="hd" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10Z" fill="${K.col[type]}"/></marker><marker id="ha" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="${K.ink}"/></marker><marker id="hw" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10Z" fill="${WCOL}"/></marker></defs><g transform="${xf()}">${ROSE}<g transform="rotate(${I}) scale(${m} 1)">${g}</g>${lab}<line x1="${f1(px)}" y1="${f1(py)}" x2="${f1(qx)}" y2="${f1(qy)}" stroke="${K.ink}" stroke-width="1.5" stroke-dasharray="5 5" marker-end="url(#ha)"/><circle r="6" fill="${K.fix}"/>${handle}${plane}${labels}</g>`;
+  $('svg').innerHTML=`<defs><marker id="hd" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10Z" fill="${K.col[type]}"/></marker><marker id="ha" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="${K.ink}"/></marker><marker id="hw" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10Z" fill="${WCOL}"/></marker></defs><g transform="${xf()}">${ROSE}<g transform="rotate(${I}) scale(${m} 1)">${g}</g>${lab}<line x1="${f1(px)}" y1="${f1(py)}" x2="${f1(qx)}" y2="${f1(qy)}" stroke="${K.ink}" stroke-width="1.5" stroke-dasharray="5 5" marker-end="url(#ha)"/>${fixMark}${handle}${plane}${labels}${dmeLab}</g>`;
 }
 document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{S[b.dataset.k]=b.dataset.v;render();}));
-document.querySelectorAll('.nudge').forEach(b=>b.addEventListener('click',()=>{const el=$(b.dataset.n);const p=parse(b.dataset.n);const v=norm((p.err?0:p.v)+(+b.dataset.d));el.value=fmt(v);render();}));
+document.querySelectorAll('.nudge').forEach(b=>b.addEventListener('click',()=>{const n=b.dataset.n,el=$(n);if(n==='dfix'||n==='dend'){const p=parseDme(n);el.value=nm(Math.min(199,Math.max(1,(p.err?0:p.v)+(+b.dataset.d))));render();return;}const p=parse(n);const v=norm((p.err?0:p.v)+(+b.dataset.d));el.value=fmt(v);render();}));
 const svg=$('svg');
 function toSvg(e){const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse());if(!LP.on)return q;const dx=q.x-LP.tx,dy=q.y-LP.ty,c=Math.cos(rad(LP.rot)),s=Math.sin(rad(LP.rot));return {x:(dx*c+dy*s)/LP.sc,y:(-dx*s+dy*c)/LP.sc};}
-function setCourse(I){$('crs').value=fmt(S.leg==='in'?I:I+180);}
+function setCourse(I){
+  if(S.kind==='fix'){$('crs').value=fmt(S.leg==='in'?I:I+180);return;}
+  if(S.kind==='vor'){$('rad').value=fmt(I+180);return;}
+  const df=parseDme('dfix'),de=parseDme('dend');const away=!df.err&&!de.err&&de.v>df.v;
+  $('rad').value=fmt(away?I+180:I);
+}
 function setFrom(e){
   const q=toSvg(e),dist=Math.hypot(q.x,q.y);
   const b=norm(deg(Math.atan2(q.x,-q.y)));
@@ -444,7 +524,7 @@ svg.addEventListener('keydown',e=>{
   else{const p=parse('hdg');$('hdg').value=fmt((p.err?0:p.v)+step);}
   render();
 });
-FIELDS.forEach(id=>{$(id).addEventListener('input',render);if(['hdg','crs'].includes(id))$(id).addEventListener('blur',()=>{const p=parse(id);if(!p.err)$(id).value=fmt(p.v);});});
+FIELDS.forEach(id=>{$(id).addEventListener('input',render);if(['hdg','crs','rad'].includes(id))$(id).addEventListener('blur',()=>{const p=parse(id);if(!p.err)$(id).value=fmt(p.v);});});
 render();
 }
 </script>
