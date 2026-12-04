@@ -98,6 +98,17 @@ ol li::before{content:counter(s);display:grid;place-items:center;width:30px;heig
 .hd{font-family:var(--f-data);font-weight:600;white-space:nowrap;color:var(--accent)}
 .foot{margin-top:16px;padding-top:10px;border-top:1px solid var(--rule);font-size:13px;color:var(--muted)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.hg-leg{stroke-dashoffset:0}}
+.qbtns{display:flex;gap:8px;flex-wrap:wrap}
+.quiz{margin:0 0 16px;padding:16px 18px;border-radius:8px;background:var(--accent-bg);border:1px solid var(--rule);border-left:6px solid var(--label)}
+.quiz .lbl{display:block;margin-bottom:6px}
+.quiz p{margin:0 0 6px;font:500 clamp(18px,2.4vw,22px)/1.4 var(--f-body)}
+.quiz p b{font-family:var(--f-data);font-weight:600}
+.quiz .ask{font:600 15px var(--f-display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-top:8px}
+.qrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.qbig{font:600 18px var(--f-body);min-height:52px;padding:10px 26px;border:0;border-radius:6px;background:var(--label);color:#fff;cursor:pointer;transition:transform .12s,filter .18s}
+.qbig:hover{filter:brightness(1.08)}.qbig:active{transform:scale(.96)}
+.qghost{font:600 15px var(--f-body);min-height:52px;padding:10px 18px;border:1px solid var(--rule);border-radius:6px;background:var(--surface);color:var(--ink);cursor:pointer}
+.qhide{margin:0;padding:14px;border:1px dashed var(--rule);border-radius:6px;text-align:center;color:var(--muted)}
 #loupe{position:fixed;inset:0;z-index:50;background:#05090f;color:#fff;overflow:hidden}
 #loupe[hidden],#lpMsg[hidden],#cam[hidden],#shot[hidden]{display:none}
 #cam,#shot{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
@@ -193,7 +204,13 @@ ol li::before{content:counter(s);display:grid;place-items:center;width:30px;heig
 </section>
 
 <section class="inst panel" aria-labelledby="h-entry" aria-live="polite">
-<div class="panel-head"><h2 id="h-entry">Entry</h2></div>
+<div class="panel-head"><h2 id="h-entry">Entry</h2><div class="qbtns"><button type="button" class="theme-btn" id="qNew">Random hold</button></div></div>
+<div class="quiz" id="quiz" hidden>
+<span class="lbl">Practice</span>
+<p id="qText"></p>
+<div class="ask" id="qAsk">What's your entry?</div>
+<div class="qrow"><button type="button" class="qbig" id="qReveal">Reveal</button><button type="button" class="qbig" id="qNext" hidden>Next random hold</button><button type="button" class="qghost" id="qExit">Exit practice</button></div>
+</div>
 <div class="instgrid">
 <div class="dialcol"><div class="dial"><svg id="svg" viewBox="-200 -200 400 400" role="slider" aria-valuemin="1" aria-valuemax="360" tabindex="0" aria-label="Hold diagram"></svg></div><button type="button" class="lpOpen" id="lpOpen">Overlay on camera or photo</button></div>
 <div class="side">
@@ -207,6 +224,7 @@ ol li::before{content:counter(s);display:grid;place-items:center;width:30px;heig
 <section class="steps panel" aria-labelledby="h-steps">
 <div class="panel-head"><h2 id="h-steps">How to enter</h2></div>
 <p class="clr" id="clr"></p>
+<p class="qhide" id="qHide" hidden>Work out your entry, then tap <b>Reveal</b> to see the diagram and the steps.</p>
 <ol id="list"></ol>
 <div class="foot">Training aid only. DME is slant range. Verify procedures and holding speeds against current TC AIM RAC 10.</div>
 </section>
@@ -234,6 +252,15 @@ ol li::before{content:counter(s);display:grid;place-items:center;width:30px;heig
 {
 const $=id=>document.getElementById(id);
 const S={kind:'fix',leg:'in',turn:'R',alt:'lo'};
+const Q={on:false,rev:false};let lastNear=false;
+function applyQuiz(html){
+  const hide=Q.on&&!Q.rev;
+  document.querySelector('.dialcol').hidden=hide;document.querySelector('.side').hidden=hide;
+  $('list').hidden=hide;$('clr').hidden=hide;$('qHide').hidden=!hide;
+  $('quiz').hidden=!Q.on;$('qReveal').hidden=Q.rev;$('qNext').hidden=!Q.rev;$('qAsk').hidden=Q.rev;
+  if(html!=null)$('qText').innerHTML=html;
+  if(hide)delete document.documentElement.dataset.entry;
+}
 let drag=false,curI=null,dragId=null;
 const LP={on:false,tx:0,ty:0,sc:1,rot:0,init:false,pr:176};
 const mqD=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
@@ -325,7 +352,7 @@ function render(){
   if(rd.err&&KIND!=='fix')c.err=rd.err;if(dErr)c.err=dErr;
   document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',S[b.dataset.k]===b.dataset.v));
   try{const o={S};for(const f of FIELDS)o[f]=$(f).value;localStorage.setItem('holdEntry',JSON.stringify(o))}catch(e){}
-  if(h.err||c.err){$('type').textContent='—';$('facts').textContent='Fix the highlighted field to see the entry.';$('noteBox').innerHTML='';$('list').innerHTML='';delete document.documentElement.dataset.entry;$('svg').innerHTML=`<g transform="${xf()}">${ROSE}</g>`;$('lpType').textContent='—';$('lpFacts').textContent='';$('lpStep').textContent='Fix the heading or course.';$('clr').innerHTML='';return;}
+  if(h.err||c.err){$('type').textContent='—';$('facts').textContent='Fix the highlighted field to see the entry.';$('noteBox').innerHTML='';$('list').innerHTML='';delete document.documentElement.dataset.entry;$('svg').innerHTML=`<g transform="${xf()}">${ROSE}</g>`;$('lpType').textContent='—';$('lpFacts').textContent='';$('lpStep').textContent='Fix the heading or course.';$('clr').innerHTML='';applyQuiz('Fix the highlighted field.');return;}
   const H=h.v,R=S.turn==='R';
   const away=KIND==='dme'&&de.v>df.v;
   const I=KIND==='fix'?(S.leg==='in'?c.v:norm(c.v+180)):KIND==='vor'?norm(rd.v+180):(away?norm(rd.v+180):norm(rd.v)),O=norm(I+180);
@@ -373,6 +400,10 @@ function render(){
   }
   steps.push(isD?`At ${nm(df.v)} DME, turn <b>${hold}</b> to outbound heading ${hd(O)}. Turn inbound at ${nm(de.v)} DME, track ${hd(I)} ${flag} ${ID}, and turn outbound again at ${nm(df.v)} DME. Report entering the hold.`:`At ${KIND==='vor'?ID:'the fix'}, turn <b>${hold}</b> to outbound heading ${hd(hoW)} and fly the hold: outbound ${outTxt}, ${time} inbound legs, ${hold} turns.`);
   $('list').innerHTML=steps.map(s=>`<li><span>${s}</span></li>`).join('');
+  lastNear=!!near;
+  const qHold=KIND==='fix'?`Hold at the fix on the <b>${fmt(c.v)}</b> ${S.leg==='in'?'inbound':'outbound'} course, <b>${hold}</b> turns.`
+    :`Hold ${dirW} of ${ID} on the <b>${fmt(rd.v)}</b> radial${isD?`, between <b>${nm(df.v)}</b> and <b>${nm(de.v)}</b> DME`:''}, <b>${hold}</b> turns.`;
+  applyQuiz(`${qHold}<br>Your heading to the fix: <b>${fmt(H)}</b>`+(Q.rev?` → <b>${type}</b> entry.`:''));
   if(LP.on){$('lpType').textContent=type+' entry';$('lpType').style.color=COL[type];$('lpFacts').textContent=`HDG ${fmt(H)} · IN ${fmt(I)} · ${R?'R':'L'} turns`;$('lpStep').innerHTML=steps[0];}
   $('lpTurn').textContent=R?'Right turns':'Left turns';
   const RS=148,sec=[['Direct',110,290,200],['Teardrop',290,360,325],['Parallel',0,110,55]];
@@ -418,6 +449,24 @@ function render(){
   $('svg').innerHTML=`<defs><marker id="hd" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10Z" fill="${K.col[type]}"/></marker><marker id="ha" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="${K.ink}"/></marker><marker id="hw" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10Z" fill="${WCOL}"/></marker></defs><g transform="${xf()}">${ROSE}<g transform="rotate(${I}) scale(${m} 1)">${g}</g>${lab}<line x1="${f1(px)}" y1="${f1(py)}" x2="${f1(qx)}" y2="${f1(qy)}" stroke="${K.ink}" stroke-width="1.5" stroke-dasharray="5 5" marker-end="url(#ha)"/>${fixMark}${handle}${plane}${labels}${dmeLab}</g>`;
 }
 document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{S[b.dataset.k]=b.dataset.v;render();}));
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const IDENTS=['YKA','YVR','YXX','YYF','YLW','YXS','YQQ','YZT'];
+function newQuiz(){
+  for(let t=0;t<25;t++){
+    S.kind=['fix','fix','vor','dme'][rnd(0,3)];S.turn=Math.random()<0.7?'R':'L';S.alt='lo';S.leg=Math.random()<0.8?'in':'out';
+    const crs=fmt(rnd(1,72)*5);
+    if(S.kind==='fix')$('crs').value=crs;else{$('rad').value=crs;$('ident').value=IDENTS[rnd(0,IDENTS.length-1)];}
+    if(S.kind==='dme'){const f=rnd(5,20),away=Math.random()<0.5;$('dfix').value=String(f);$('dend').value=String(away?f+rnd(4,8):Math.max(1,f-rnd(4,Math.min(8,f-1))));}
+    $('hdg').value=fmt(rnd(1,72)*5);
+    Q.on=true;Q.rev=false;render();
+    if(!lastNear)break;
+  }
+  $('qReveal').focus();
+}
+$('qNew').addEventListener('click',newQuiz);
+$('qNext').addEventListener('click',newQuiz);
+$('qReveal').addEventListener('click',()=>{Q.rev=true;render();$('qNext').focus();});
+$('qExit').addEventListener('click',()=>{Q.on=false;Q.rev=false;render();$('qNew').focus();});
 document.querySelectorAll('.nudge').forEach(b=>b.addEventListener('click',()=>{const n=b.dataset.n,el=$(n);if(n==='dfix'||n==='dend'){const p=parseDme(n);el.value=nm(Math.min(199,Math.max(1,(p.err?0:p.v)+(+b.dataset.d))));render();return;}const p=parse(n);const v=norm((p.err?0:p.v)+(+b.dataset.d));el.value=fmt(v);render();}));
 const svg=$('svg');
 function toSvg(e){const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse());if(!LP.on)return q;const dx=q.x-LP.tx,dy=q.y-LP.ty,c=Math.cos(rad(LP.rot)),s=Math.sin(rad(LP.rot));return {x:(dx*c+dy*s)/LP.sc,y:(-dx*s+dy*c)/LP.sc};}
