@@ -80,7 +80,8 @@ h2{font-family:var(--f-display);font-weight:600;font-size:22px;margin:0;text-tra
 .dial svg{width:100%;height:100%;display:block;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
 .dial svg.grabbing{cursor:grabbing}
 .dial svg:focus-visible{outline:3px solid var(--accent);outline-offset:4px;border-radius:6px}
-.lpOpen{width:100%;max-width:520px}
+.lpOpen,.viewseg{width:100%;max-width:520px}
+.hsicap{max-width:520px;margin:0;text-align:center}
 .side{display:grid;gap:10px}
 .entry{border:1px solid var(--rule);border-left:6px solid var(--c,var(--accent));border-radius:6px;padding:10px 14px;background:color-mix(in srgb,var(--c,var(--accent)) 16%,var(--surface));transition:background-color .25s,border-color .25s}
 .entry{container-type:inline-size}
@@ -212,7 +213,7 @@ ol li::before{content:counter(s);display:grid;place-items:center;width:30px;heig
 <div class="qrow"><button type="button" class="qbig" id="qReveal">Reveal</button><button type="button" class="qbig" id="qNext" hidden>Next random hold</button><button type="button" class="qghost" id="qExit">Exit practice</button></div>
 </div>
 <div class="instgrid">
-<div class="dialcol"><div class="dial"><svg id="svg" viewBox="-200 -200 400 400" role="slider" aria-valuemin="1" aria-valuemax="360" tabindex="0" aria-label="Hold diagram"></svg></div><button type="button" class="lpOpen" id="lpOpen">Overlay on camera or photo</button></div>
+<div class="dialcol"><div class="seg viewseg" role="group" aria-label="Diagram view"><button type="button" data-k="view" data-v="map">Map</button><button type="button" data-k="view" data-v="hsi">HSI</button></div><div class="dial"><svg id="svg" viewBox="-200 -200 400 400" role="slider" aria-valuemin="1" aria-valuemax="360" tabindex="0" aria-label="Hold diagram"></svg></div><p class="sub hsicap" id="hsiCap" hidden>Heading-up. The top index points into your entry sector. The cyan bug is the heading to turn to at the fix. Drag the card to change heading; drag the green arrow to set the course.</p><button type="button" class="lpOpen" id="lpOpen">Overlay on camera or photo</button></div>
 <div class="side">
 <div class="entry" id="entryTile"><span class="lbl">Entry type</span><div class="type" id="type">—</div></div>
 <dl class="readout" id="facts"></dl>
@@ -251,7 +252,7 @@ ol li::before{content:counter(s);display:grid;place-items:center;width:30px;heig
 <script>
 {
 const $=id=>document.getElementById(id);
-const S={kind:'fix',leg:'in',turn:'R',alt:'lo'};
+const S={kind:'fix',leg:'in',turn:'R',alt:'lo',view:'map'};
 const Q={on:false,rev:false};let lastNear=false;
 function applyQuiz(html){
   const hide=Q.on&&!Q.rev;
@@ -280,6 +281,7 @@ const pt=(b,r)=>[r*Math.sin(rad(b)),-r*Math.cos(rad(b))];
 const f1=n=>n.toFixed(1);
 const mmss=s=>{s=Math.round(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const COL={Direct:'#2bb3a3',Teardrop:'#9a8cff',Parallel:'#ff8a5c'},WCOL='#5ad1ff';
+const DN={Direct:'Direct',Teardrop:'Offset',Parallel:'Parallel'};
 function parse(id){
   const raw=$(id).value.trim();
   if(raw==='')return {err:'Enter a heading from 1 to 360.'};
@@ -341,8 +343,43 @@ function parPath(L){
   const x1=c+r*k,y1=Le-r*k,yi=y1-x1;
   return `M0 0 Q${-d} 0 ${-d} 8 L${-d} ${f1(Le)} A${r} ${r} 0 1 0 ${f1(x1)} ${f1(y1)} L9 ${f1(yi+9)} Q0 ${f1(yi)} 0 ${f1(yi-9)} L0 12`;
 }
+function ring(a0,a1,r0,r1){const [x0,y0]=pt(a0,r1),[x1,y1]=pt(a1,r1),[x2,y2]=pt(a1,r0),[x3,y3]=pt(a0,r0);const lg=norm(a1-a0)>180?1:0;return `M${f1(x0)} ${f1(y0)} A${r1} ${r1} 0 ${lg} 1 ${f1(x1)} ${f1(y1)} L${f1(x2)} ${f1(y2)} A${r0} ${r0} 0 ${lg} 0 ${f1(x3)} ${f1(y3)}Z`;}
+function hsiSvg(o){
+  const {H,I,R,type,B,dir,amt,vor,flag}=o;
+  const FC='Barlow Condensed,Arial Narrow,sans-serif',FM='IBM Plex Mono,ui-monospace,monospace',GRN='#4ce07a',BUG='#5ad1ff',WH='#ffffff',MU='#9fb0c4';
+  const sec=R?[['Direct',290,110],['Teardrop',110,180],['Parallel',180,290]]:[['Direct',250,70],['Teardrop',180,250],['Parallel',70,180]];
+  let c='';
+  for(const [n,a0,a1] of sec){const on=n===type;
+    c+=`<path d="${ring(I+a0,I+a1,92,124)}" fill="${COL[n]}" fill-opacity="${on?0.45:0.14}" stroke="${COL[n]}" stroke-opacity="${on?1:0.4}" stroke-width="${on?2:1}"/>`;
+    const mid=I+a0+norm(a1-a0)/2,s=norm(mid-H),rot=(s>90&&s<270)?mid+180:mid,[x,y]=pt(mid,108);
+    c+=`<text x="${f1(x)}" y="${f1(y)}" transform="rotate(${f1(rot)} ${f1(x)} ${f1(y)})" text-anchor="middle" dominant-baseline="central" fill="${on?WH:MU}" font-size="${on?14:11}" font-weight="600" letter-spacing="1" font-family="${FC}">${DN[n].toUpperCase()}</text>`;}
+  for(let a=0;a<360;a+=5){const [x0,y0]=pt(a,168),[x1,y1]=pt(a,a%10?162:a%30?156:151);c+=`<line x1="${f1(x0)}" y1="${f1(y0)}" x2="${f1(x1)}" y2="${f1(y1)}" stroke="${WH}" stroke-width="${a%10?1:1.6}"/>`;}
+  for(let a=0;a<360;a+=30){const t={0:'N',90:'E',180:'S',270:'W'}[a]||String(a/10),[x,y]=pt(a,137);c+=`<text x="${f1(x)}" y="${f1(y)}" transform="rotate(${a} ${f1(x)} ${f1(y)})" text-anchor="middle" dominant-baseline="central" fill="${WH}" font-size="${a%90?17:21}" font-weight="600" font-family="${FC}">${t}</text>`;}
+  c+=`<g transform="rotate(${f1(B)})"><path d="M-11 -179 L-11 -168 L-4 -168 L0 -162 L4 -168 L11 -168 L11 -179Z" fill="${BUG}" stroke="#0e1a2b" stroke-width="1"/></g>`;
+  let cp=`<g transform="rotate(${f1(I)})"><path d="M0 -150 L-10 -128 L-3 -128 L-3 -88 L3 -88 L3 -128 L10 -128Z" fill="${GRN}"/><rect x="-3" y="88" width="6" height="56" fill="${GRN}"/>`;
+  if(vor){
+    const e=((H-I+540)%360)-180,to=Math.abs(e)<=90,dev=to?e:-(((H+180-I+540)%360)-180),dx=Math.max(-10,Math.min(10,dev))*4.4;
+    for(const x of [-44,-22,22,44])cp+=`<circle cx="${x}" cy="0" r="4" fill="none" stroke="${WH}" stroke-width="1.6"/>`;
+    cp+=`<rect x="${f1(dx-3)}" y="-84" width="6" height="168" fill="${GRN}"/>`;
+    cp+=to?`<path d="M0 -64 L-9 -50 L9 -50Z" fill="${WH}"/>`:`<path d="M0 64 L-9 50 L9 50Z" fill="${WH}"/>`;
+  }else cp+=`<rect x="-3" y="-84" width="6" height="168" fill="${GRN}" fill-opacity="0.35"/>`;
+  cp+='</g>';
+  let fx=`<circle r="190" fill="#0a1320" stroke="#2a3a50" stroke-width="3"/><circle r="170" fill="#0e1a2b"/>`;
+  fx+=`<g transform="rotate(${f1(-H)})">${c}${cp}</g>`;
+  for(let a=45;a<360;a+=45){const [x0,y0]=pt(a,172),[x1,y1]=pt(a,183);fx+=`<line x1="${f1(x0)}" y1="${f1(y0)}" x2="${f1(x1)}" y2="${f1(y1)}" stroke="${WH}" stroke-width="2"/>`;}
+  fx+=`<path d="M0 -169 L-8 -186 L8 -186Z" fill="${WH}"/>`;
+  if(dir&&amt>=3){const n=Math.max(2,Math.ceil(amt/5));let p='';for(let i=0;i<=n;i++){const [x,y]=pt(dir*amt*i/n,180);p+=(i?' L':'M')+f1(x)+' '+f1(y);}fx+=`<path d="${p}" fill="none" stroke="${BUG}" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#hb)"/>`;}
+  fx+=`<g transform="scale(2.6)"><path d="M0 -9 L2 -3 L9 1 L9 3 L2 1 L1.5 6 L4 8 L4 9 L0 8 L-4 9 L-4 8 L-1.5 6 L-2 1 L-9 3 L-9 1 L-2 -3Z" fill="#ffb020" stroke="#0e1a2b" stroke-width="0.5"/></g>`;
+  const tl=(x,y,anc,lab,val,col)=>`<text x="${x}" y="${y}" text-anchor="${anc}" font-family="${FC}" font-size="13" font-weight="600" letter-spacing="1" fill="${MU}">${lab}</text><text x="${x}" y="${y+19}" text-anchor="${anc}" font-family="${FM}" font-size="17" font-weight="600" fill="${col}">${val}</text>`;
+  const K=isLight()?KL:KD;
+  fx+=tl(-197,-186,'start','HDG',fmt(H),K.ink)+tl(197,-186,'end',flag?'OBS':'CRS',fmt(I)+(flag?' '+flag:''),isLight()?'#1e8a45':GRN);
+  fx+=tl(-197,166,'start','ENTRY',DN[type].toUpperCase(),K.col[type])+tl(197,166,'end','AT THE FIX',fmt(B),isLight()?'#0b6f99':BUG);
+  return `<defs><marker id="hb" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10Z" fill="${BUG}"/></marker></defs>${fx}`;
+}
+let HS={a:0,h:0};
 function render(){
   const K=isLight()?KL:KD,ROSE=K===KL?ROSE_L:ROSE_D;
+  const HSI=S.view==='hsi'&&!LP.on;$('hsiCap').hidden=!HSI;
   const KIND=S.kind;
   document.querySelectorAll('[data-show]').forEach(el=>{el.hidden=!el.dataset.show.split(' ').includes(KIND);});
   const h=parse('hdg'),c=KIND==='fix'?parse('crs'):{v:0},rd=KIND==='fix'?{v:0}:parse('rad');
@@ -368,8 +405,8 @@ function render(){
   const r=norm(H-I),rr=R?r:norm(360-r);
   const type=(rr>=290||rr<=110)?'Direct':(rr<=180?'Teardrop':'Parallel');
   const T=norm(O-30*m);
-  const near=[[110,'Direct or Teardrop'],[180,'Teardrop or Parallel'],[290,'Parallel or Direct']].find(([b])=>Math.abs(((rr-b+540)%360)-180)<=5);
-  $('type').textContent=type;if(document.documentElement.dataset.entry!==type){$('entryTile').style.setProperty('--c',COL[type]);document.documentElement.dataset.entry=type;}
+  const near=[[110,'Direct or Offset'],[180,'Offset or Parallel'],[290,'Parallel or Direct']].find(([b])=>Math.abs(((rr-b+540)%360)-180)<=5);
+  $('type').textContent=DN[type];if(document.documentElement.dataset.entry!==type){$('entryTile').style.setProperty('--c',COL[type]);document.documentElement.dataset.entry=type;}
   const FACTS=KIND==='fix'?[['Heading',fmt(H)],['Inbound',fmt(I)],['Outbound',fmt(O)],['Legs',time+' · '+(R?'R':'L')+' turns']]
     :KIND==='vor'?[['Radial',fmt(rd.v)],['Inbound',fmt(I)],['Set course',fmt(I)+' TO'],['Legs',(S.alt==='lo'?'1 min':'1.5 min')+' · '+(R?'R':'L')+' turns']]
     :[['Radial',fmt(rd.v)],['Inbound',fmt(I)+' '+flag],['DME',nm(df.v)+' → '+nm(de.v)],['Legs',nm(legNM)+' NM · '+(R?'R':'L')+' turns']];
@@ -383,8 +420,8 @@ function render(){
   const fixTxt=KIND==='fix'?'the fix':KIND==='vor'?ID:`${nm(df.v)} DME on the ${fmt(rd.v)} radial`;
   const outLim=isD?`until ${nm(de.v)} DME`:'';
   const dirW=card(rd.v);
-  $('clr').innerHTML=KIND==='fix'?'':`<b>Clearance</b>Hold ${dirW} of ${KIND==='vor'?ID:ID} on the ${fmt(rd.v)} radial${isD?`, between ${nm(df.v)} and ${nm(de.v)} DME`:''}${R?'':', left turns'}.`;
-  if(KIND!=='fix')steps.push(`Set the course to ${hd(I)} with a <b>${flag}</b> indication (inbound ${flag==='TO'?'toward':'away from'} ${ID}).`+(isD?` The fix is <b>${nm(df.v)} DME</b>; the outbound leg ends at <b>${nm(de.v)} DME</b>.`:''));
+  $('clr').innerHTML=KIND==='fix'?'':`<b>Clearance</b>Hold ${dirW} of ${KIND==='vor'?ID:ID} on the ${fmt(rd.v)} radial, inbound ${fmt(I)}${isD?`, between ${nm(df.v)} and ${nm(de.v)} DME`:''}${R?'':', left turns'}.`;
+  if(KIND!=='fix')steps.push(`Set the OBS to ${hd(I)} (${norm(I-rd.v)<1?'the same as':'the reciprocal of'} the ${fmt(rd.v)} radial) with a <b>${flag}</b> indication (inbound ${flag==='TO'?'toward':'away from'} ${ID}).`+(isD?` The fix is <b>${nm(df.v)} DME</b>; the outbound leg ends at <b>${nm(de.v)} DME</b>.`:''));
   if(type==='Direct'){
     steps.push(`Cross ${fixTxt} and turn <b>${hold}</b> to the outbound heading ${hd(hoW)}.`);
     steps.push(isD?`Fly outbound ${outLim}, corrected for wind. No timing: ATC specified distance.`:hasWind?`Fly outbound ${outTxt}.`:`Start timing abeam the fix (or wings level if you can't tell). Fly outbound ${time}, corrected for wind.`);
@@ -401,10 +438,10 @@ function render(){
   steps.push(isD?`At ${nm(df.v)} DME, turn <b>${hold}</b> to outbound heading ${hd(O)}. Turn inbound at ${nm(de.v)} DME, track ${hd(I)} ${flag} ${ID}, and turn outbound again at ${nm(df.v)} DME. Report entering the hold.`:`At ${KIND==='vor'?ID:'the fix'}, turn <b>${hold}</b> to outbound heading ${hd(hoW)} and fly the hold: outbound ${outTxt}, ${time} inbound legs, ${hold} turns.`);
   $('list').innerHTML=steps.map(s=>`<li><span>${s}</span></li>`).join('');
   lastNear=!!near;
-  const qHold=KIND==='fix'?`Hold at the fix on the <b>${fmt(c.v)}</b> ${S.leg==='in'?'inbound':'outbound'} course, <b>${hold}</b> turns.`
-    :`Hold ${dirW} of ${ID} on the <b>${fmt(rd.v)}</b> radial${isD?`, between <b>${nm(df.v)}</b> and <b>${nm(de.v)}</b> DME`:''}, <b>${hold}</b> turns.`;
-  applyQuiz(`${qHold}<br>Your heading to the fix: <b>${fmt(H)}</b>`+(Q.rev?` → <b>${type}</b> entry.`:''));
-  if(LP.on){$('lpType').textContent=type+' entry';$('lpType').style.color=COL[type];$('lpFacts').textContent=`HDG ${fmt(H)} · IN ${fmt(I)} · ${R?'R':'L'} turns`;$('lpStep').innerHTML=steps[0];}
+  const qHold=KIND==='fix'?`Hold <b>${card(O)}</b> of the fix, ${S.leg==='in'?'inbound':'outbound'} course <b>${fmt(c.v)}</b>${R?'':', <b>left</b> turns'}.`
+    :`Hold <b>${dirW}</b> of ${ID} on the <b>${fmt(rd.v)}</b> radial${isD?`, between <b>${nm(df.v)}</b> and <b>${nm(de.v)}</b> DME`:''}${R?'':', <b>left</b> turns'}.`;
+  applyQuiz(`${qHold}<br>Your heading to the fix: <b>${fmt(H)}</b>`+(Q.rev?` → <b>${DN[type]}</b> entry.`:''));
+  if(LP.on){$('lpType').textContent=DN[type]+' entry';$('lpType').style.color=COL[type];$('lpFacts').textContent=`HDG ${fmt(H)} · IN ${fmt(I)} · ${R?'R':'L'} turns`;$('lpStep').innerHTML=steps[0];}
   $('lpTurn').textContent=R?'Right turns':'Left turns';
   const RS=148,sec=[['Direct',110,290,200],['Teardrop',290,360,325],['Parallel',0,110,55]];
   const L=isD?Math.max(36,Math.min(118,legNM*13)):WM.Lnom,rr0=WM.r;
@@ -419,7 +456,7 @@ function render(){
   const E={Direct:`M0 0 A20 20 0 0 1 40 0 L40 ${f1(L*0.85)}`,Teardrop:'M0 0 L37.3 64.6 A20 20 0 1 1 0 74.6 L0 12',Parallel:parPath(L)};
   g+=`<path d="${E[type]}" fill="none" stroke="${K.col[type]}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#hd)"/>`;
   let lab='';
-  for(const [n,,,mid] of sec){const [x,y]=pt(I+mid*m,RS*0.7);const on=n===type;lab+=`<text x="${f1(x)}" y="${f1(y)}" text-anchor="middle" dominant-baseline="central" fill="${on?K.ink:K.mute}" font-size="${on?16:13}" font-weight="600" font-family="Barlow Condensed,Arial Narrow,sans-serif">${n}</text>`;}
+  for(const [n,,,mid] of sec){const [x,y]=pt(I+mid*m,RS*0.7);const on=n===type;lab+=`<text x="${f1(x)}" y="${f1(y)}" text-anchor="middle" dominant-baseline="central" fill="${on?K.ink:K.mute}" font-size="${on?16:13}" font-weight="600" font-family="Barlow Condensed,Arial Narrow,sans-serif">${DN[n]}</text>`;}
   const fb=norm(H+180),[px,py]=pt(fb,LP.on?LP.pr:176),[qx,qy]=pt(fb,14);
   const plane=`<g transform="translate(${f1(px)} ${f1(py)}) rotate(${H}) scale(1.5)"><circle r="13" fill="${K.fix}" fill-opacity="${drag==='plane'?0.45:0.25}" stroke="${K.fix}" stroke-opacity="0.8"/><path d="M0 -9 L2 -3 L9 1 L9 3 L2 1 L1.5 6 L4 8 L4 9 L0 8 L-4 9 L-4 8 L-1.5 6 L-2 1 L-9 3 L-9 1 L-2 -3Z" fill="${K.plane}"/></g>`;
   const pill=(b,r,txt,col)=>{const [x,y]=pt(b,r);return pillXY(x,y,txt,col);};const pillXY=(x,y,txt,col)=>{const w=txt.length*7.6+14;return `<g transform="translate(${f1(x)} ${f1(y)})"><rect x="${f1(-w/2)}" y="-11" width="${f1(w)}" height="22" rx="11" fill="${K.pillBg}" fill-opacity="0.92" stroke="${col}" stroke-width="1.5"/><text text-anchor="middle" dominant-baseline="central" fill="${K.pillTx}" font-size="12" font-weight="600" font-family="IBM Plex Mono,ui-monospace,monospace">${txt}</text></g>`;};
@@ -434,7 +471,8 @@ function render(){
   const toAbs=(x,y)=>{const xs=m*x,c0=Math.cos(rad(I)),s0=Math.sin(rad(I));return [xs*c0-y*s0,xs*s0+y*c0];};
   const vorSym=(x,y,sc)=>`<g transform="translate(${f1(x)} ${f1(y)}) scale(${sc})"><rect x="-11" y="-11" width="22" height="22" fill="${K.pillBg}" fill-opacity="0.9" stroke="${K.fix}" stroke-width="2"/><path d="M-8 0 L-4 -7 L4 -7 L8 0 L4 7 L-4 7Z" fill="none" stroke="${K.fix}" stroke-width="2"/><circle r="2" fill="${K.fix}"/></g>`;
   let fixMark=`<circle r="6" fill="${K.fix}"/>`,dmeLab='';
-  if(KIND==='vor')fixMark=vorSym(0,0,1);
+  const OBSC=isLight()?'#1e8a45':'#4ce07a';
+  if(KIND==='vor'){fixMark=vorSym(0,0,1);const [ox,oy]=pt(I,46);dmeLab=pillXY(ox,oy,`OBS ${fmt(I)} TO`,OBSC);}
   if(isD){
     const sd=Math.min(128,Math.max(away?40:L+40,df.v*12));
     const [sx,sy]=away?pt(I,sd):pt(I+180,sd);
@@ -442,10 +480,16 @@ function render(){
     fixMark=`<line x1="${f1(sx)}" y1="${f1(sy)}" x2="${f1(ex)}" y2="${f1(ey)}" stroke="${K.mute}" stroke-width="1.2" stroke-dasharray="3 5"/>`+vorSym(sx,sy,0.9)+`<circle r="6" fill="${K.fix}"/>`;
     const [ax1,ay1]=toAbs(-26,4),[bx1,by1]=toAbs(2*rr0+30,L);
     dmeLab=pillXY(ax1,ay1,nm(df.v)+' DME',K.fix)+pillXY(bx1,by1,nm(de.v)+' DME',K.ink);
-    const [lx,ly]=toAbs(m*36,away?-sd:sd);dmeLab+=pillXY(lx,ly,(ID.startsWith('the ')?'VOR/DME':ID),K.mute);
+    const [lx,ly]=toAbs(m*36,away?-sd:sd);dmeLab+=pillXY(lx,ly,(ID.startsWith('the ')?'VOR/DME':ID),K.mute)+pillXY(lx,ly+26,`OBS ${fmt(I)} ${flag}`,OBSC);
   }
-  $('svg').setAttribute('aria-valuenow',Math.round(H)||360);$('svg').setAttribute('aria-valuetext',`Heading ${fmt(H)}, ${type} entry`);
-  $('svg').setAttribute('aria-label',`${type} entry: heading ${fmt(H)}, inbound ${fmt(I)}, ${hold} turns${W>0?`, wind ${fmt(Wdir)} at ${W}`:''}`);
+  $('svg').setAttribute('aria-valuenow',Math.round(H)||360);$('svg').setAttribute('aria-valuetext',`Heading ${fmt(H)}, ${DN[type]} entry`);
+  $('svg').setAttribute('aria-label',`${DN[type]} entry: heading ${fmt(H)}, inbound ${fmt(I)}, ${hold} turns${W>0?`, wind ${fmt(Wdir)} at ${W}`:''}`);
+  if(HSI){
+    const B=type==='Direct'?hoW:type==='Teardrop'?T:O;
+    const tw=type==='Direct'?hold:type==='Parallel'?anti:(()=>{const w=turnWord(H,T);return w.includes('right')?'right':w.includes('left')?'left':'';})();
+    const dir=tw==='right'?1:tw==='left'?-1:0,amt=dir>0?norm(B-H):dir<0?norm(H-B):0;
+    $('svg').innerHTML=hsiSvg({H,I,R,type,B,dir,amt,vor:KIND==='vor',flag:KIND==='fix'?'':flag});return;
+  }
   $('svg').innerHTML=`<defs><marker id="hd" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10Z" fill="${K.col[type]}"/></marker><marker id="ha" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="${K.ink}"/></marker><marker id="hw" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10Z" fill="${WCOL}"/></marker></defs><g transform="${xf()}">${ROSE}<g transform="rotate(${I}) scale(${m} 1)">${g}</g>${lab}<line x1="${f1(px)}" y1="${f1(py)}" x2="${f1(qx)}" y2="${f1(qy)}" stroke="${K.ink}" stroke-width="1.5" stroke-dasharray="5 5" marker-end="url(#ha)"/>${fixMark}${handle}${plane}${labels}${dmeLab}</g>`;
 }
 document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{S[b.dataset.k]=b.dataset.v;render();}));
@@ -485,6 +529,7 @@ function setFrom(e){
   render();
 }
 function pick(q){
+  if(S.view==='hsi'&&!LP.on){const h=parse('hdg');if(curI!=null&&!h.err){const a=curI-h.v,ux=Math.sin(rad(a)),uy=-Math.cos(rad(a)),t=q.x*ux+q.y*uy,perp=Math.abs(q.x*uy-q.y*ux);if(t>70&&t<165&&perp<20)return 'hsiCrs';}return 'hsiHdg';}
   const c=[];
   const h=parse('hdg');if(!h.err){const [x,y]=pt(h.v+180,LP.on?LP.pr:176);c.push(['plane',Math.hypot(q.x-x,q.y-y),30]);}
   if(curI!=null){
@@ -506,6 +551,14 @@ function gMove(){
   const c=Math.cos(rad(LP.rot)),s=Math.sin(rad(LP.rot));
   LP.tx=mx-LP.sc*(lx*c-ly*s);LP.ty=my-LP.sc*(lx*s+ly*c);render();
 }
+const brg=q=>norm(deg(Math.atan2(q.x,-q.y)));
+function hsiStart(e){const q=toSvg(e),h=parse('hdg');HS.h=h.err?0:h.v;HS.a=brg(q);if(drag==='hsiCrs')hsiMove(e);}
+function hsiMove(e){
+  const q=toSvg(e);if(Math.hypot(q.x,q.y)<20)return;const a=brg(q);
+  if(drag==='hsiCrs'){setCourse(Math.round(norm(a+HS.h)));}
+  else{const d=((a-HS.a+540)%360)-180;HS.a=a;HS.h=norm(HS.h-d);$('hdg').value=fmt(Math.round(HS.h));}
+  render();
+}
 function moveStart(id,x,y){dragId=id;drag='move';G={x,y,tx:LP.tx,ty:LP.ty};}
 svg.addEventListener('pointerdown',e=>{
   P.set(e.pointerId,{x:e.clientX,y:e.clientY});try{svg.setPointerCapture(e.pointerId)}catch(_){}
@@ -513,13 +566,14 @@ svg.addEventListener('pointerdown',e=>{
   if(LP.on&&P.size===2){drag='gesture';gStart();svg.classList.add('grabbing');render();return;}
   if(P.size>1)return;
   dragId=e.pointerId;drag=pick(toSvg(e));svg.classList.add('grabbing');
-  if(drag==='move')moveStart(e.pointerId,e.clientX,e.clientY);else setFrom(e);
+  if(drag==='move')moveStart(e.pointerId,e.clientX,e.clientY);else if(drag.startsWith('hsi'))hsiStart(e);else setFrom(e);
 });
 svg.addEventListener('pointermove',e=>{
   if(!P.has(e.pointerId)||!drag)return;P.set(e.pointerId,{x:e.clientX,y:e.clientY});e.preventDefault();
   if(drag==='gesture'){if(P.size>=2)gMove();return;}
   if(e.pointerId!==dragId)return;
   if(drag==='move'){LP.tx=G.tx+e.clientX-G.x;LP.ty=G.ty+e.clientY-G.y;render();}
+  else if(drag.startsWith('hsi'))hsiMove(e);
   else setFrom(e);
 });
 function endP(e){
